@@ -6,6 +6,7 @@ import { useStore, actions, fmt, tableBill, session, type MenuItem, type OrderSt
 import { Empty, useTick } from '@/components/common'
 import { DishPhoto } from '@/components/DishPhoto'
 import { cn } from '@/lib/utils'
+import { MyTable } from '@/components/TurningTable'
 
 type Draft = { qty: Record<string, number>; note: string; avoid: string[] }
 const emptyDraft: Draft = { qty: {}, note: '', avoid: [] }
@@ -45,7 +46,7 @@ const dishState: Record<Exclude<OrderStatus, 'declined'>, { label: string; kind:
   served: { label: 'Done', kind: 'green', icon: Check },
 }
 
-const panel = 'min-w-0 rounded-3xl bg-paper p-3 xl:h-[calc(100vh-7.5rem)] xl:overflow-y-auto'
+const panel = 'min-w-0 rounded-3xl border border-brand/20 p-3 xl:h-[calc(100vh-7.5rem)] xl:overflow-y-auto'
 const round = 'grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-ink transition hover:bg-brand hover:text-white disabled:pointer-events-none disabled:opacity-40'
 
 function DishRow({ dish, left, blocked, onAdd }: { dish: MenuItem; left: number; blocked: boolean; onAdd: (qty: number) => void }) {
@@ -147,6 +148,7 @@ export function PointOfSale() {
 
         <section className={cn(panel, show('order'), 'print:block')}>
           <div className="mb-3 flex items-center justify-between gap-2 px-1"><h2 className="text-xl">3. {table.label}</h2><span className="rounded-full bg-white px-4 py-2 text-sm">{latest ? `Order #${latest.id}` : 'No order'}</span></div>
+          <div className="mb-3 print:hidden"><MyTable key={table.id} items={[...sent, ...draftItems].reduce<{ id: string; emoji: string; qty: number }[]>((all, i) => { const found = all.find((x) => x.id === i.id); if (found) found.qty += i.qty; else all.push({ id: i.id, emoji: s.menu.find((m) => m.id === i.id)?.emoji ?? '🍽️', qty: i.qty }); return all }, [])} empty="Add a dish to lay the table." /></div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-2">
             {sent.map((i) => (
               <div key={i.key} className="flex flex-col items-center gap-2 rounded-2xl bg-white p-2">

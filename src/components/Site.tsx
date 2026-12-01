@@ -3,6 +3,7 @@ import { PRODUCTS } from '@/lib/products'
 import { ROLES } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { FloorPreview } from './FloorPreview'
+import { LandingTable } from './LandingTable'
 import { siteFonts } from './site-fonts'
 import s from './site.module.css'
 
@@ -48,7 +49,12 @@ export function Landing() {
               <Link className={cn(s.button, s.quiet)} href="/signin">Sign in</Link>
             </div>
           </div>
-          <FloorPreview />
+          <LandingTable />
+        </section>
+
+        <section className={s.section}>
+          <h2>Your tables at a glance</h2>
+          <div className={s.tablesDemo}><FloorPreview /></div>
         </section>
 
         <section id="features" className={cn(s.section, s.paper)}>

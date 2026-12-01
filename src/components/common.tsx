@@ -11,8 +11,8 @@ export const Badge = ({ s }: { s: string }) => <span className={'chip capitalize
 export const Loading = () => <div className="grid min-h-screen place-items-center text-sm text-stone-500">Loading…</div>
 export const Empty = ({ children }: { children: ReactNode }) => <div className="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">{children}</div>
 export const Logo = ({ dark }: { dark?: boolean }) => (
-  <span className={'text-xl font-black tracking-wide ' + (dark ? 'text-white' : 'text-ink')}>
-    ZAQ<span className="text-brand">SA</span>
+  <span className={'font-[family-name:var(--site-display)] text-2xl tracking-wide ' + (dark ? 'text-[#fbf2df]' : 'text-ink')}>
+    ZAQ<span className={dark ? 'text-[#f0b23e]' : 'text-[#b3245a]'}>SA</span>
   </span>
 )
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {

@@ -1,8 +1,6 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import '@fontsource-variable/fraunces'
-import '@fontsource-variable/hanken-grotesk'
-import '@fontsource-variable/geist-mono'
+import { siteFonts } from '@/components/site-fonts'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -12,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={siteFonts}>
       <body>{children}</body>
     </html>
   )

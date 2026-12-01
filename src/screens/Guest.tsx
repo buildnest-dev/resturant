@@ -7,6 +7,9 @@ import { useStore, actions, fmt, tableBill, session, orderTotal, type Table } fr
 import { useMounted } from '@/lib/use-mounted'
 import { Badge, Empty, Loading, Logo, Modal } from '@/components/common'
 import { DishPhoto } from '@/components/DishPhoto'
+import { ROLES } from '@/lib/roles'
+import { MyTable } from '@/components/TurningTable'
+import { GuestSite } from '@/components/guest-site/GuestSite'
 import { AnimatedTicket } from '@/components/ui/ticket-confirmation-card'
 
 type Lang = 'en' | 'hi'
@@ -50,25 +53,26 @@ function GuestFrame({ table, children }: { table: string; children: ReactNode })
     <div className="app-theme grid min-h-screen place-items-center p-6 text-center"><div><Logo /><h1 className="mt-4 text-xl font-bold">{tb ? 'This table is locked' : 'Invalid table link'}</h1><p className="text-stone-500">Please ask our staff for help.</p><Link className="btn btn-ghost mt-4" href="/signin">All pages</Link></div></div>
   )
   const count = Object.values(cart).reduce((a, b) => a + b, 0)
-  const nav = [['', 'menu', '🍽️'], ['cart', 'cart', '🛒'], ['track', 'track', '⏱️'], ['chat', 'chat', '💬'], ['bill', 'bill', '🧾']] as const
+  const icons = ROLES[0].pages.map((p) => p.icon)
+  const nav = ([['', 'menu'], ['cart', 'cart'], ['track', 'track'], ['chat', 'chat'], ['bill', 'bill']] as const).map(([p, k], i) => [p, k, icons[i]] as const)
   const to = (p: string) => `/t/${table}` + (p ? '/' + p : '')
   return (
-    <div className="app-theme min-h-screen bg-paper pb-24 md:pb-0">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-white px-4 py-3 print:hidden">
-        <Link href="/signin" title="Switch role" className="rounded-full bg-brand-soft px-4 py-2"><Logo /></Link>
+    <div className="app-theme paper min-h-screen pb-24 md:pb-0">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-brand-dark px-4 py-3 text-[#fbf2df] print:hidden">
+        <Link href="/signin" title="Switch role" className="px-1 py-2"><Logo dark /></Link>
         <div className="text-center text-xs md:ml-2 md:mr-auto md:text-left"><b className="block text-sm">{s.restaurant.name}</b>{tb.label}</div>
-        <nav className="mr-auto hidden gap-1.5 md:flex">{nav.map(([p, k, icon]) => (
-          <Link key={k} href={to(p)} aria-current={path === to(p) ? 'page' : undefined} className={'relative flex h-11 items-center gap-2 rounded-full px-4 text-sm ' + (path === to(p) ? 'bg-brand text-white' : 'bg-brand-soft hover:bg-brand/15')}><span>{icon}</span>{T[lang][k]}{k === 'cart' && count > 0 && <span className="chip bg-white text-brand">{count}</span>}</Link>
+        <nav className="mr-auto hidden gap-1.5 md:flex">{nav.map(([p, k, Icon]) => (
+          <Link key={k} href={to(p)} aria-current={path === to(p) ? 'page' : undefined} className={'relative flex h-11 items-center gap-2 rounded-md px-4 text-sm ' + (path === to(p) ? 'bg-brass font-bold text-[#2a1a02]' : 'hover:bg-white/10')}><Icon className="size-4" />{T[lang][k]}{k === 'cart' && count > 0 && <span className="chip bg-hot text-white">{count}</span>}</Link>
         ))}</nav>
-        <button className="btn btn-ghost" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}>{lang === 'en' ? 'हिं' : 'EN'}</button>
+        <button className="btn border border-white/30 hover:bg-white/10" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}>{lang === 'en' ? 'हिं' : 'EN'}</button>
       </header>
-      <div className="mx-auto max-w-5xl p-4 md:p-6"><GuestContext.Provider value={{ table, tb, cart, change, clear, lang, t: T[lang], avoid, setAvoid, notify }}>{children}</GuestContext.Provider></div>
+      <div key={path} className={'page-turn ' + (path === to('') ? '' : 'mx-auto max-w-5xl p-4 md:p-6')}><GuestContext.Provider value={{ table, tb, cart, change, clear, lang, t: T[lang], avoid, setAvoid, notify }}>{children}</GuestContext.Provider></div>
       {toast && <div className="fixed bottom-20 left-1/2 z-40 -translate-x-1/2 rounded-full bg-stone-900 px-4 py-2 text-sm text-white">{toast}</div>}
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-white md:hidden print:hidden">
-        {nav.map(([p, k, icon]) => (
-          <Link key={k} href={to(p)} aria-current={path === to(p) ? 'page' : undefined} className={'relative flex-1 py-2 text-center text-xs ' + (path === to(p) ? 'font-bold text-brand' : 'text-stone-500')}>
-            <div className="text-lg">{icon}</div>{T[lang][k]}
-            {k === 'cart' && count > 0 && <span className="absolute right-3 top-1 chip bg-brand text-white">{count}</span>}
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex bg-brand-dark md:hidden print:hidden">
+        {nav.map(([p, k, Icon]) => (
+          <Link key={k} href={to(p)} aria-current={path === to(p) ? 'page' : undefined} className={'relative flex flex-1 flex-col items-center gap-1 py-2 text-xs ' + (path === to(p) ? 'font-bold text-brass' : 'text-[#fbf2df]/75')}>
+            <Icon className="size-5" />{T[lang][k]}
+            {k === 'cart' && count > 0 && <span className="absolute right-3 top-1 chip bg-hot text-white">{count}</span>}
           </Link>
         ))}
       </nav>
@@ -84,58 +88,23 @@ type SpeechWindow = Window & { SpeechRecognition?: new () => Recognition; webkit
 
 export function Menu() {
   const { table, cart, change, lang, t, avoid, setAvoid, notify } = useGuest(); const s = useStore()
-  const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [group, setGroup] = useState(false)
+  const [group, setGroup] = useState(false)
   const link = location.origin + '/t/' + table
-  const voice = () => {
+  const voice = (heard: (text: string) => void) => {
     const w = window as SpeechWindow
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition
     if (!SR) return notify('Voice not supported in this browser')
     const r = new SR(); r.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'
-    r.onresult = (e) => { setQ(e.results[0][0].transcript.replace(/\.$/, '')); notify('Check the result, then tap ADD') }
+    r.onresult = (e) => { heard(e.results[0][0].transcript.replace(/\.$/, '')); notify('Check the result, then tap ADD') }
     r.onerror = () => notify('Could not hear you. Try again.')
     r.start(); notify('Listening…')
   }
   const ask = (type: string) => { if (type === 'Bill please') { if (!tableBill(s, table).orders.length) return notify('Order something first'); actions.requestBill(table) } else actions.addRequest(table, type); notify(type + ' sent to staff') }
-  const list = s.menu.filter((m) => m.available && (cat === 'All' || m.cat === cat) && (m.name + m.hi).toLowerCase().includes(q.toLowerCase()))
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-4 gap-2">
-        {[['Call waiter', '🙋'], ['Water', '💧'], ['Bill please', '🧾'], ['Clean table', '🧽']].map(([x, i]) => (
-          <button key={x} className="btn btn-ghost flex-col !px-1 text-xs" onClick={() => ask(x)}><span className="text-lg">{i}</span>{x}</button>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <input className="input" placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn btn-ghost" title="Voice search" onClick={voice}>🎤</button>
-        <button className="btn btn-ghost whitespace-nowrap" onClick={() => setGroup(true)}>👥 Group</button>
-      </div>
-      <div className="flex gap-2 overflow-x-auto">{['All', ...new Set(s.menu.map((m) => m.cat))].map((c) => <button key={c} onClick={() => setCat(c)} className={'btn ' + (cat === c ? 'btn-primary' : 'btn-ghost')}>{c}</button>)}</div>
-      <div className="flex flex-wrap items-center gap-2 text-xs"><span className="text-stone-500">I avoid:</span>
-        {['Nuts', 'Dairy', 'Gluten'].map((a) => <button key={a} onClick={() => setAvoid(avoid.includes(a) ? avoid.filter((x) => x !== a) : [...avoid, a])} className={'chip border ' + (avoid.includes(a) ? 'border-red-600 bg-red-600 text-white' : 'border-stone-300')}>{a}</button>)}
-      </div>
-      {!list.length && <Empty>No dishes found.</Empty>}
-      <div className="grid gap-3 lg:grid-cols-2">{list.map((m) => {
-        const warn = m.allergens.filter((a) => avoid.includes(a)); const out = m.stock === 0
-        return (
-          <div key={m.id} className={'card flex gap-3 !p-3 ' + (out || warn.length ? 'opacity-60' : '')}>
-            <DishPhoto id={m.id} emoji={m.emoji} />
-            <div className="min-w-0 flex-1">
-              <div className="font-semibold"><span className={m.veg ? 'text-green-600' : 'text-red-600'}>● </span>{lang === 'hi' ? m.hi : m.name}</div>
-              <div className="text-xs text-stone-500">⏱ ~{m.prep}–{m.prep + 5} min{!out && m.stock <= 5 && <b className="text-amber-600"> · only {m.stock} left</b>}</div>
-              {warn.length > 0 && <div className="text-xs font-bold text-red-600">⚠ Contains {warn.join(', ')}</div>}
-              <div className="mt-1 font-bold">{fmt(m.price)}</div>
-            </div>
-            <div className="self-end">
-              {out ? <span className="chip bg-stone-200">{t.sold}</span> : cart[m.id]
-                ? <div className="flex items-center gap-2"><button className="btn btn-ghost" onClick={() => change(m.id, -1)}>−</button><b>{cart[m.id]}</b><button className="btn btn-primary" disabled={cart[m.id] >= m.stock} onClick={() => change(m.id, 1)}>+</button></div>
-                : <button className="btn btn-primary" onClick={() => change(m.id, 1)}>{t.add}</button>}
-            </div>
-          </div>
-        )
-      })}</div>
-      <p className="text-center text-xs text-stone-400">Allergen info is guidance only. Please confirm with staff.</p>
+    <>
+      <GuestSite table={table} cart={cart} change={change} hindi={lang === 'hi'} words={t} avoid={avoid} setAvoid={setAvoid} ask={ask} voice={voice} group={() => setGroup(true)} />
       {group && <Modal title="Order together" onClose={() => setGroup(false)}><p className="mb-2 text-sm">Share this link so everyone at the table can add dishes. (Demo: shared cart sync needs the backend.)</p><input className="input" readOnly value={link} /><button className="btn btn-primary mt-3 w-full" onClick={() => { navigator.clipboard?.writeText(link); notify('Link copied'); setGroup(false) }}>Copy link</button></Modal>}
-    </div>
+    </>
   )
 }
 
@@ -155,7 +124,8 @@ export function Cart() {
   if (!items.length) return <Empty>Your cart is empty. <Link className="text-brand" href={`/t/${table}`}>Browse the menu</Link></Empty>
   return (
     <div className="mx-auto max-w-2xl space-y-3">
-      <h2 className="text-lg font-bold">Your cart</h2>
+      <h2 className="text-3xl">Your table</h2>
+      <MyTable items={items} empty="Add a dish to lay your table." />
       {items.map((i) => <div key={i.id} className="card flex items-center justify-between !p-3"><div><b>{i.name}</b><div className="text-sm text-stone-500">{fmt(i.price)} · added by you</div></div><div className="flex items-center gap-2"><button className="btn btn-ghost" onClick={() => change(i.id, -1)}>−</button><b>{i.qty}</b><button className="btn btn-ghost" disabled={i.qty >= i.stock} onClick={() => change(i.id, 1)}>+</button></div></div>)}
       {pairs.length > 0 && <div><h3 className="mb-1 text-sm font-bold text-brand">✨ Goes well with</h3><div className="flex gap-2 overflow-x-auto">{pairs.map((m) => <button key={m.id} className="card !p-2 text-left text-sm" onClick={() => change(m.id, 1)}><DishPhoto id={m.id} emoji={m.emoji} className="mx-auto mb-1" /><div className="whitespace-nowrap">{m.name}</div><b>+ {fmt(m.price)}</b></button>)}</div></div>}
       <textarea className="input" placeholder="Note for kitchen" value={note} onChange={(e) => setNote(e.target.value)} />

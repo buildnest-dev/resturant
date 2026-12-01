@@ -7,6 +7,8 @@
   --color-brand-soft: #eef2ff;
   --color-ink: #162640;
   --color-paper: #f6f8ff;
+  --color-brass: #f0b23e;
+  --color-hot: #b3245a;
   --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --font-display: 'Fraunces Variable', Georgia, serif;
 }
@@ -24,21 +26,35 @@
   --color-primary-foreground: #ffffff;
 }
 
-/* the working screens (staff, manager, cashier, chef, customer) */
+/* every screen: teal table linen, brass and menu-card paper, same as the restaurant website */
 .app-theme {
-  --color-brand: #5e1416;
-  --color-brand-dark: #43090b;
-  --color-brand-soft: #f8eff2;
-  --color-paper: #f6f0f4;
-  --color-ink: #4a1416;
+  --color-brand: #0d3b3c;
+  --color-brand-dark: #072728;
+  --color-brand-soft: #eadbb9;
+  --color-paper: #f5ead8;
+  --color-ink: #16302f;
+  --color-brass: #f0b23e;
+  --color-hot: #b3245a;
+  --radius-md: 3px; --radius-lg: 3px; --radius-xl: 4px; --radius-2xl: 4px; --radius-3xl: 4px;
   color: var(--color-ink);
-  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  font-family: var(--site-text), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+/* paper grain, so flat colour reads like printed card */
+.paper { background-color: #f5ead8; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .26 0 0 0 0 .12 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* each screen turns in like a page of the menu book */
+.page-turn { animation: page-turn .6s cubic-bezier(.25, .8, .3, 1) backwards; transform-origin: left center; }
+@keyframes page-turn { from { opacity: 0; transform: perspective(1800px) rotateY(-16deg); } }
+/* cards land like plates being set down */
+.app-theme .card { animation: set-down .5s cubic-bezier(.3, 1.35, .5, 1) backwards; }
+@keyframes set-down { from { opacity: 0; scale: 1.06; translate: 0 -12px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 @layer base { *, ::before, ::after { border-color: var(--color-stone-200); } }
-body { @apply bg-paper text-ink antialiased; }
-h1, h2 { font-family: var(--font-display); }
-.app-theme h1, .app-theme h2 { font-family: inherit; }
+body { @apply bg-paper text-ink antialiased; font-family: var(--site-text), system-ui, sans-serif; }
+h1, h2 { font-family: var(--site-display), Georgia, serif; }
+.app-theme h1, .app-theme h2 { font-family: var(--site-display), Georgia, serif; font-weight: 400; letter-spacing: 0; }
 @layer components {
   .btn { @apply inline-flex items-center justify-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed; }
   .btn-primary { @apply bg-brand text-white hover:bg-brand-dark; }
@@ -54,9 +70,11 @@ h1, h2 { font-family: var(--font-display); }
   .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 }
 @layer components {
-  .app-theme .btn { @apply rounded-full; }
-  .app-theme .card { @apply rounded-2xl border-transparent shadow-sm; }
-  .app-theme .input { @apply rounded-xl; }
-  .app-theme .tab { @apply rounded-full border-transparent; }
-  .app-theme .tab-on { @apply border-brand; }
+  .app-theme .btn { @apply font-bold; }
+  .app-theme .btn-primary { @apply bg-brass text-[#2a1a02] hover:bg-[#f7c565]; }
+  .app-theme .btn-ghost { @apply border-brand/30 bg-transparent text-ink hover:bg-brand/10; }
+  .app-theme .card { @apply border-brand/15 bg-[#fffaf0] shadow-sm; }
+  .app-theme .input { @apply border-brand/25 bg-white; }
+  .app-theme .tab { @apply border-brand/25 bg-transparent text-ink; }
+  .app-theme .tab-on { @apply border-brand bg-brand text-white; }
 }

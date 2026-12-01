@@ -5,9 +5,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const { plan } = await searchParams
   const initialPlan = plan === 'Yearly' ? 'Yearly' : 'Monthly'
   return (
-    <div className="app-theme min-h-screen bg-white">
+    <div className="app-theme min-h-screen bg-brand">
       <Header />
-      <DemoForm key={initialPlan} initialPlan={initialPlan} />
+      <div className="page-turn px-3 py-4"><DemoForm key={initialPlan} initialPlan={initialPlan} /></div>
       <Footer />
     </div>
   )
