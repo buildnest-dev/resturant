@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'mailtoadi1234@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll(['name', 'category', 'price', 'description', 'veg', 'soldOut', 'prepMinutes', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'category', 'price', 'description', 'veg', 'soldOut', 'bestseller', 'prepMinutes', 'image', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+        data.category in ['Drinks', 'Meals', 'Desserts'] &&
+        data.price is number && data.price >= 0 && data.price <= 50000 &&
+        data.description is string && data.description.size() <= 240 &&
+        data.veg is bool &&
+        data.soldOut is bool &&
+        (!('bestseller' in data) || data.bestseller is bool) &&
+        data.prepMinutes is number && data.prepMinutes >= 1 && data.prepMinutes <= 180 &&
+        (!('image' in data) || (data.image is string && data.image.size() <= 300)) &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['tableNumber', 'status', 'totalAmount', 'itemSummary', 'source', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['tableNumber', 'status', 'totalAmount', 'itemSummary', 'note', 'source', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.tableNumber is number && data.tableNumber >= 1 && data.tableNumber <= 100 &&
+        data.status in ['received', 'accepted', 'preparing', 'ready', 'served', 'declined'] &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 500000 &&
+        data.itemSummary is string && data.itemSummary.size() > 0 && data.itemSummary.size() <= 1000 &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+        data.source in ['guest', 'staff'] &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTable(data) {
+      return data.keys().hasAll(['number', 'seats', 'occupied', 'billStatus', 'splitCount', 'qrToken', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['number', 'seats', 'occupied', 'billStatus', 'splitCount', 'qrToken', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.number is number && data.number >= 1 && data.number <= 100 &&
+        data.seats is number && data.seats >= 1 && data.seats <= 24 &&
+        data.occupied is bool &&
+        data.billStatus in ['open', 'bill_requested', 'bill_approved', 'paid'] &&
+        data.splitCount is number && data.splitCount >= 1 && data.splitCount <= 12 &&
+        data.qrToken is string && data.qrToken.size() > 0 && data.qrToken.size() <= 40 &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRequest(data) {
+      return data.keys().hasAll(['tableNumber', 'label', 'status', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['tableNumber', 'label', 'status', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.tableNumber is number && data.tableNumber >= 1 && data.tableNumber <= 100 &&
+        data.label is string && data.label.size() > 0 && data.label.size() <= 80 &&
+        data.status in ['open', 'assigned', 'resolved'] &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['tableNumber', 'sender', 'senderName', 'text', 'ownerId', 'createdAt']) &&
+        data.keys().hasOnly(['tableNumber', 'sender', 'senderName', 'text', 'ownerId', 'createdAt']) &&
+        data.tableNumber is number && data.tableNumber >= 1 && data.tableNumber <= 100 &&
+        data.sender in ['guest', 'staff'] &&
+        data.senderName is string && data.senderName.size() > 0 && data.senderName.size() <= 80 &&
+        data.text is string && data.text.size() > 0 && data.text.size() <= 400 &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['tableNumber', 'rating', 'comment', 'guestName', 'ownerId', 'createdAt']) &&
+        data.keys().hasOnly(['tableNumber', 'rating', 'comment', 'guestName', 'ownerId', 'createdAt']) &&
+        data.tableNumber is number && data.tableNumber >= 1 && data.tableNumber <= 100 &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() <= 400 &&
+        data.guestName is string && data.guestName.size() > 0 && data.guestName.size() <= 80 &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLoyalty(data) {
+      return data.keys().hasAll(['phone', 'name', 'points', 'visits', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['phone', 'name', 'points', 'visits', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 && data.phone.matches('^[0-9+\\-\\s]{7,20}$') &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 80 &&
+        data.points is number && data.points >= 0 && data.points <= 100000 &&
+        data.visits is number && data.visits >= 1 && data.visits <= 10000 &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.price >= 0;
+      allow create: if isAdmin() && isValidId(itemId) && isValidMenuItem(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(itemId) && isValidMenuItem(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'price', 'description', 'veg', 'soldOut', 'bestseller', 'prepMinutes', 'image', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'received' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && existing().status != 'served' && existing().status != 'declined' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['note', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /tables/{tableId} {
+      allow get: if isValidId(tableId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(tableId) && isValidTable(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(tableId) && isValidTable(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && existing().billStatus != 'paid' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['occupied', 'billStatus', 'splitCount', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(tableId);
+    }
+
+    match /requests/{requestId} {
+      allow get: if isValidId(requestId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(requestId) && isValidRequest(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(requestId) && isValidRequest(incoming()) &&
+        isAdmin() &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(messageId) && isValidMessage(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(feedbackId) && isValidFeedback(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(feedbackId);
+    }
+
+    match /loyalty/{memberId} {
+      allow get: if isValidId(memberId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(memberId) && isValidLoyalty(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(memberId) && isValidLoyalty(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'points', 'visits', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+    }
+  }
+}

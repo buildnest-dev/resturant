@@ -1,8 +1,8 @@
 node_modules/
-.next/
-out/
-.env
-.env.*
+build/
+dist/
+coverage/
+.DS_Store
 *.log
-*.tsbuildinfo
-next-env.d.ts
+.env*
+!.env.example

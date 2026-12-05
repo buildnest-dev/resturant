@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A restaurant menu dish or beverage.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Drinks", "Meals", "Desserts"] },
+        "price": { "type": "number" },
+        "description": { "type": "string", "maxLength": 240 },
+        "veg": { "type": "boolean" },
+        "soldOut": { "type": "boolean" },
+        "bestseller": { "type": "boolean" },
+        "prepMinutes": { "type": "number" },
+        "image": { "type": "string", "maxLength": 300 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "price", "description", "veg", "soldOut", "prepMinutes", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A dine-in table order ticket sent to the kitchen.",
+      "type": "object",
+      "properties": {
+        "tableNumber": { "type": "number" },
+        "status": { "type": "string", "enum": ["received", "accepted", "preparing", "ready", "served", "declined"] },
+        "totalAmount": { "type": "number" },
+        "itemSummary": { "type": "string", "maxLength": 1000 },
+        "note": { "type": "string", "maxLength": 300 },
+        "source": { "type": "string", "enum": ["guest", "staff"] },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tableNumber", "status", "totalAmount", "itemSummary", "source", "ownerId", "createdAt", "updatedAt"]
+    },
+    "TableSession": {
+      "title": "TableSession",
+      "description": "Current dining table occupancy, bill state, and QR token.",
+      "type": "object",
+      "properties": {
+        "number": { "type": "number" },
+        "seats": { "type": "number" },
+        "occupied": { "type": "boolean" },
+        "billStatus": { "type": "string", "enum": ["open", "bill_requested", "bill_approved", "paid"] },
+        "splitCount": { "type": "number" },
+        "qrToken": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["number", "seats", "occupied", "billStatus", "splitCount", "qrToken", "ownerId", "createdAt", "updatedAt"]
+    },
+    "GuestRequest": {
+      "title": "GuestRequest",
+      "description": "Service request placed from a dining table.",
+      "type": "object",
+      "properties": {
+        "tableNumber": { "type": "number" },
+        "label": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["open", "assigned", "resolved"] },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tableNumber", "label", "status", "ownerId", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message between a dining table and restaurant staff.",
+      "type": "object",
+      "properties": {
+        "tableNumber": { "type": "number" },
+        "sender": { "type": "string", "enum": ["guest", "staff"] },
+        "senderName": { "type": "string", "maxLength": 80 },
+        "text": { "type": "string", "maxLength": 400 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tableNumber", "sender", "senderName", "text", "ownerId", "createdAt"]
+    },
+    "FeedbackEntry": {
+      "title": "FeedbackEntry",
+      "description": "Post-checkout dining rating and comment.",
+      "type": "object",
+      "properties": {
+        "tableNumber": { "type": "number" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 400 },
+        "guestName": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tableNumber", "rating", "comment", "guestName", "ownerId", "createdAt"]
+    },
+    "LoyaltyMember": {
+      "title": "LoyaltyMember",
+      "description": "Guest phone loyalty points record (PII protected).",
+      "type": "object",
+      "properties": {
+        "phone": { "type": "string", "maxLength": 20, "pattern": "^[0-9+\\-\\s]{7,20}$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "points": { "type": "number" },
+        "visits": { "type": "number" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phone", "name", "points", "visits", "ownerId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Publicly readable restaurant menu catalog; staff/admin editable."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Dine-in table order tickets scoped to owner or admin."
+    },
+    "/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/TableSession" },
+      "description": "Table occupancy, bill status, and QR tokens."
+    },
+    "/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/GuestRequest" },
+      "description": "Table service bell requests."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Table-to-staff chat messages."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackEntry" },
+      "description": "Dining feedback submissions."
+    },
+    "/loyalty/{memberId}": {
+      "schema": { "$ref": "#/entities/LoyaltyMember" },
+      "description": "Private guest loyalty accounts with phone PII."
+    }
+  }
+}

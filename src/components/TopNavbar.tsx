@@ -1,0 +1,291 @@
+import React, { useState } from 'react';
+import {
+  BookOpen,
+  ShoppingBag,
+  Clock,
+  MessageSquare,
+  Receipt,
+  UserCheck,
+  ChefHat,
+  Briefcase,
+  CreditCard,
+  Utensils,
+  Home,
+  Cloud,
+  LogIn,
+  LogOut,
+  X,
+} from 'lucide-react';
+import { GuestTab, RoleView, useRestaurant } from '../lib/store';
+
+export const TopNavbar: React.FC = () => {
+  const {
+    restaurantName,
+    activeTable,
+    setActiveTable,
+    tables,
+    roleView,
+    setRoleView,
+    guestTab,
+    setGuestTab,
+    carts,
+    orders,
+    user,
+    signInCloud,
+    signOutCloud,
+  } = useRestaurant();
+
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+
+  const tableCart = carts[activeTable] ?? [];
+  const cartCount = tableCart.reduce((sum, item) => sum + item.quantity, 0);
+  const activeOrderCount = orders.filter(
+    (o) => o.tableNumber === activeTable && o.status !== 'served' && o.status !== 'declined'
+  ).length;
+
+  const guestTabs: { id: GuestTab; label: string; icon: React.ReactNode; badge?: number }[] = [
+    { id: 'menu', label: 'Menu', icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'cart', label: 'Cart', icon: <ShoppingBag className="w-4 h-4" />, badge: cartCount },
+    { id: 'track', label: 'Track', icon: <Clock className="w-4 h-4" />, badge: activeOrderCount },
+    { id: 'chat', label: 'Chat', icon: <MessageSquare className="w-4 h-4" /> },
+    { id: 'bill', label: 'Bill', icon: <Receipt className="w-4 h-4" /> },
+  ];
+
+  const roles: { id: RoleView; label: string; desc: string; icon: React.ReactNode }[] = [
+    { id: 'guest', label: 'Guest (Table QR)', desc: 'Book menu, golden plate & bill', icon: <Utensils className="w-4 h-4" /> },
+    { id: 'landing', label: 'Welcome / QR Entry', desc: 'Restaurant welcome & table launcher', icon: <Home className="w-4 h-4" /> },
+    { id: 'staff', label: 'Staff / Waiter', desc: 'Floor tables, requests & chat', icon: <UserCheck className="w-4 h-4" /> },
+    { id: 'chef', label: 'Kitchen Chef', desc: 'Live tickets & sold out toggles', icon: <ChefHat className="w-4 h-4" /> },
+    { id: 'cashier', label: 'Cashier', desc: 'Table settlement & delivery', icon: <CreditCard className="w-4 h-4" /> },
+    { id: 'manager', label: 'Manager', desc: 'Analytics, QR codes & loyalty', icon: <Briefcase className="w-4 h-4" /> },
+  ];
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 bg-[#07292a] text-[#f5eedc] border-b border-white/10">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* Zone 1: Brand + Hotel & Table */}
+          <div className="flex items-center gap-3.5 min-w-0 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setRoleView('guest');
+                setGuestTab('menu');
+              }}
+              className="font-display text-xl sm:text-2xl font-bold tracking-wide text-[#e9b938] whitespace-nowrap cursor-pointer"
+            >
+              ZAQSA
+            </button>
+            <div className="hidden sm:flex flex-col leading-tight border-l border-white/15 pl-3.5">
+              <span className="text-xs font-semibold text-[#f5eedc] whitespace-nowrap">
+                {restaurantName}
+              </span>
+              <span className="text-[11px] text-[#f5eedc]/70 whitespace-nowrap">
+                {roleView === 'guest'
+                  ? `Table ${activeTable}`
+                  : `${roles.find((r) => r.id === roleView)?.label}`}
+              </span>
+            </div>
+          </div>
+
+          {/* Zone 2: Primary Navigation */}
+          {roleView === 'guest' ? (
+            <nav
+              aria-label="Guest navigation"
+              className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar"
+            >
+              {guestTabs.map((t) => {
+                const active = guestTab === t.id || (t.id === 'bill' && guestTab === 'thanks');
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setGuestTab(t.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? 'bg-[#e9b938] text-[#07292a] font-semibold'
+                        : 'text-[#f5eedc]/85 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    {t.icon}
+                    <span>{t.label}</span>
+                    {typeof t.badge === 'number' && t.badge > 0 && (
+                      <span
+                        className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono-nums font-bold ${
+                          active
+                            ? 'bg-[#07292a] text-[#e9b938]'
+                            : 'bg-[#e9b938] text-[#07292a]'
+                        }`}
+                      >
+                        {t.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          ) : (
+            <nav
+              aria-label="Staff role navigation"
+              className="flex items-center gap-1.5 overflow-x-auto"
+            >
+              {roles.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setRoleView(r.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    roleView === r.id
+                      ? 'bg-[#e9b938] text-[#07292a] font-semibold'
+                      : 'text-[#f5eedc]/80 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {r.icon}
+                  <span className="hidden md:inline">{r.label}</span>
+                </button>
+              ))}
+            </nav>
+          )}
+
+          {/* Zone 3: Right Role / Table Switcher Icon */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setRoleModalOpen(true)}
+              aria-label="Switch table or staff role"
+              title="Switch table or staff role"
+              className="w-9 h-9 rounded-lg border border-white/15 bg-[#041d1e]/70 hover:bg-[#0d3a3b] flex items-center justify-center text-[#f5eedc] transition-colors cursor-pointer"
+            >
+              <UserCheck className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Role & Table Switcher Modal */}
+      {roleModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-[#f6f1e7] text-[#172828] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#07292a]/15 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#07292a]/10">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/assets/aistudio/ZAQSA_Restaurant_Logo__2__2a8b5d4f.png"
+                  alt="ZAQSA Restaurant"
+                  referrerPolicy="no-referrer"
+                  className="h-7 w-auto object-contain"
+                />
+                <span className="font-display text-lg font-semibold">Switch screen</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRoleModalOpen(false)}
+                aria-label="Close switcher"
+                className="p-1.5 rounded-lg hover:bg-[#07292a]/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="mt-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#5a6a69] mb-2">
+                Active guest table
+              </p>
+              <div className="grid grid-cols-6 gap-1.5">
+                {tables.map((t) => (
+                  <button
+                    key={t.number}
+                    type="button"
+                    onClick={() => {
+                      setActiveTable(t.number);
+                      setRoleView('guest');
+                      setRoleModalOpen(false);
+                    }}
+                    className={`py-2 rounded-lg text-xs font-mono-nums font-semibold border cursor-pointer transition-colors ${
+                      activeTable === t.number && roleView === 'guest'
+                        ? 'bg-[#07292a] text-[#e9b938] border-[#07292a]'
+                        : 'bg-white border-[#07292a]/15 hover:border-[#07292a]'
+                    }`}
+                  >
+                    T{t.number}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#5a6a69] mb-2">
+                Staff &amp; operations views
+              </p>
+              <div className="space-y-2">
+                {roles.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => {
+                      setRoleView(r.id);
+                      setRoleModalOpen(false);
+                    }}
+                    className={`w-full p-3 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                      roleView === r.id
+                        ? 'bg-[#07292a] text-[#f5eedc] border-[#07292a]'
+                        : 'bg-white border-[#07292a]/12 hover:border-[#07292a]/35'
+                    }`}
+                  >
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                        roleView === r.id
+                          ? 'bg-[#e9b938] text-[#07292a]'
+                          : 'bg-[#f6f1e7] text-[#07292a]'
+                      }`}
+                    >
+                      {r.icon}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold">{r.label}</p>
+                      <p
+                        className={`text-xs ${
+                          roleView === r.id ? 'text-[#f5eedc]/75' : 'text-[#5a6a69]'
+                        }`}
+                      >
+                        {r.desc}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Cloud Sync (Google Auth) */}
+            <div className="mt-5 pt-4 border-t border-[#07292a]/10 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Cloud className="w-4 h-4 text-[#07292a] shrink-0" />
+                <p className="text-xs text-[#5a6a69] truncate">
+                  {user ? user.email : 'Sync live across devices'}
+                </p>
+              </div>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={signOutCloud}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#07292a]/15 text-xs font-semibold hover:bg-[#07292a] hover:text-[#f5eedc] cursor-pointer shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign out</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={signInCloud}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold hover:bg-[#0d3a3b] cursor-pointer shrink-0"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Google Sync</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

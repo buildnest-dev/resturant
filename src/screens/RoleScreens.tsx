@@ -1,0 +1,1126 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  AlertTriangle,
+  Award,
+  BarChart3,
+  ChefHat,
+  Clock,
+  Cloud,
+  ExternalLink,
+  LogIn,
+  LogOut,
+  Plus,
+  Printer,
+  QrCode,
+  RefreshCw,
+  Send,
+  Volume2,
+  VolumeX,
+  XCircle,
+} from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import {
+  Category,
+  OrderStatus,
+  fmt,
+  orderTotal,
+  useRestaurant,
+} from '../lib/store';
+import { playKitchenChime } from '../lib/sound';
+import { VegBadge } from '../components/VegBadge';
+
+/* ---------------- STAFF SCREEN (Floor & Requests, NO payment actions) ---------------- */
+export const StaffScreen: React.FC = () => {
+  const {
+    tables,
+    menu,
+    orders,
+    requests,
+    messages,
+    carts,
+    addToCart,
+    placeOrder,
+    setOrderStatus,
+    resolveRequest,
+    sendMessage,
+  } = useRestaurant();
+
+  const [selectedTable, setSelectedTable] = useState<number>(1);
+  const [tab, setTab] = useState<'floor' | 'requests' | 'messages'>('floor');
+  const [reply, setReply] = useState('');
+
+  const tableCart = carts[selectedTable] ?? [];
+  const tableMessages = messages.filter((m) => m.tableNumber === selectedTable);
+  const readyOrders = orders.filter((o) => o.status === 'ready');
+
+  return (
+    <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+      <div className="max-w-[1240px] mx-auto">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#07292a]/12">
+          <div>
+            <h1 className="font-display text-3xl font-semibold">Staff floor console</h1>
+            <p className="text-sm text-[#5a6a69]">
+              Take table orders, serve ready dishes, and respond to guest requests
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {(['floor', 'requests', 'messages'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={`px-4 py-2 rounded-full text-xs font-semibold capitalize cursor-pointer transition-colors ${
+                  tab === t
+                    ? 'bg-[#07292a] text-[#f5eedc]'
+                    : 'bg-white border border-[#07292a]/15 text-[#172828]'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {tab === 'floor' && (
+          <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            {/* Tables Drawn With Chairs */}
+            <div className="lg:col-span-2 space-y-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
+                {tables.map((t) => {
+                  const isSelected = selectedTable === t.number;
+                  const activeCount = orders.filter(
+                    (o) => o.tableNumber === t.number && o.status !== 'served' && o.status !== 'declined'
+                  ).length;
+                  return (
+                    <button
+                      key={t.number}
+                      type="button"
+                      onClick={() => setSelectedTable(t.number)}
+                      className={`p-5 rounded-2xl border text-left transition-all cursor-pointer relative ${
+                        isSelected
+                          ? 'bg-[#07292a] text-[#f5eedc] border-[#07292a] shadow-lg'
+                          : 'bg-white border-[#07292a]/12 hover:border-[#07292a]/40'
+                      }`}
+                    >
+                      {/* Visual Table & Chairs Diagram */}
+                      <div className="flex flex-col items-center my-2">
+                        <div className="flex gap-3 mb-1.5">
+                          {Array.from({ length: Math.min(3, Math.ceil(t.seats / 2)) }).map((_, i) => (
+                            <span
+                              key={i}
+                              className={`w-5 h-2 rounded-t-full ${
+                                isSelected ? 'bg-[#e9b938]/70' : 'bg-[#07292a]/25'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <div
+                          className={`w-24 h-12 rounded-xl border-2 flex flex-col items-center justify-center ${
+                            isSelected
+                              ? 'border-[#e9b938] bg-[#0d3a3b]'
+                              : t.occupied
+                              ? 'border-[#07292a] bg-[#f6f1e7]'
+                              : 'border-[#07292a]/20 bg-[#f6f1e7]/50'
+                          }`}
+                        >
+                          <span className="font-display font-bold text-sm">T{t.number}</span>
+                        </div>
+                        <div className="flex gap-3 mt-1.5">
+                          {Array.from({ length: Math.min(3, Math.floor(t.seats / 2)) }).map((_, i) => (
+                            <span
+                              key={i}
+                              className={`w-5 h-2 rounded-b-full ${
+                                isSelected ? 'bg-[#e9b938]/70' : 'bg-[#07292a]/25'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between text-xs">
+                        <span className={isSelected ? 'text-[#f5eedc]/80' : 'text-[#5a6a69]'}>
+                          {t.seats} seats · {t.occupied ? 'Occupied' : 'Open'}
+                        </span>
+                        {activeCount > 0 && (
+                          <span className="font-mono-nums font-bold text-[#e9b938]">
+                            {activeCount} active
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {readyOrders.length > 0 && (
+                <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
+                  <h2 className="font-display text-xl font-semibold">Ready to serve</h2>
+                  <div className="mt-3 divide-y divide-[#07292a]/10">
+                    {readyOrders.map((o) => (
+                      <div key={o.id} className="py-3 flex items-center justify-between gap-4">
+                        <div>
+                          <span className="font-semibold text-sm">
+                            Table {o.tableNumber} · {o.id}
+                          </span>
+                          <p className="text-xs text-[#5a6a69]">
+                            {o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setOrderStatus(o.id, 'served')}
+                          className="px-4 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                        >
+                          Mark served
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Staff Quick Table Order Taking (strictly no payment actions) */}
+            <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#07292a]/10">
+                <h2 className="font-display text-xl font-semibold">
+                  Order for Table {selectedTable}
+                </h2>
+                <span className="text-xs text-[#5a6a69]">{tableCart.length} items</span>
+              </div>
+
+              <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                {menu.filter((m) => !m.soldOut).map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-2 py-1.5 border-b border-[#07292a]/8"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <VegBadge veg={item.veg} />
+                      <span className="text-xs font-medium truncate">{item.name}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => addToCart(selectedTable, item.id)}
+                      className="px-2.5 py-1 rounded bg-[#f6f1e7] hover:bg-[#07292a] hover:text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                    >
+                      + {fmt(item.price)}
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                disabled={tableCart.length === 0}
+                onClick={() => placeOrder(selectedTable, undefined, 'staff')}
+                className="w-full py-2.5 rounded-lg bg-[#e9b938] hover:bg-[#d8a728] text-[#07292a] font-semibold text-sm disabled:opacity-40 cursor-pointer"
+              >
+                Send order to kitchen
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === 'requests' && (
+          <div className="mt-6 bg-white border border-[#07292a]/12 rounded-2xl p-6">
+            <h2 className="font-display text-2xl font-semibold">Guest requests</h2>
+            {requests.length === 0 ? (
+              <p className="text-sm text-[#5a6a69] mt-3">No guest requests.</p>
+            ) : (
+              <div className="mt-4 divide-y divide-[#07292a]/10">
+                {requests.map((r) => (
+                  <div key={r.id} className="py-3 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="font-semibold text-sm">
+                        Table {r.tableNumber} — {r.label}
+                      </span>
+                      <span className="ml-3 text-xs text-[#5a6a69] capitalize">{r.status}</span>
+                    </div>
+                    <div className="flex gap-2">
+                      {r.status === 'open' && (
+                        <button
+                          type="button"
+                          onClick={() => resolveRequest(r.id, 'assigned')}
+                          className="px-3 py-1.5 rounded-lg border border-[#07292a]/20 text-xs font-semibold cursor-pointer"
+                        >
+                          Assign to me
+                        </button>
+                      )}
+                      {r.status !== 'resolved' && (
+                        <button
+                          type="button"
+                          onClick={() => resolveRequest(r.id, 'resolved')}
+                          className="px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                        >
+                          Mark resolved
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'messages' && (
+          <div className="mt-6 bg-white border border-[#07292a]/12 rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-display text-2xl font-semibold">
+                Table {selectedTable} chat
+              </h2>
+              <div className="flex gap-1.5">
+                {tables.map((t) => (
+                  <button
+                    key={t.number}
+                    type="button"
+                    onClick={() => setSelectedTable(t.number)}
+                    className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
+                      selectedTable === t.number
+                        ? 'bg-[#07292a] text-[#f5eedc]'
+                        : 'bg-[#f6f1e7] text-[#172828]'
+                    }`}
+                  >
+                    T{t.number}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="h-64 overflow-y-auto space-y-2 p-4 bg-[#f6f1e7]/60 rounded-xl">
+              {tableMessages.length === 0 ? (
+                <p className="text-sm text-[#5a6a69]">No messages for this table yet.</p>
+              ) : (
+                tableMessages.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`p-3 rounded-xl max-w-md text-sm ${
+                      m.sender === 'staff'
+                        ? 'ml-auto bg-[#07292a] text-[#f5eedc]'
+                        : 'bg-white border border-[#07292a]/10'
+                    }`}
+                  >
+                    <p className="text-[11px] opacity-70 mb-0.5">{m.senderName}</p>
+                    <p>{m.text}</p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!reply.trim()) return;
+                sendMessage(selectedTable, 'staff', reply);
+                setReply('');
+              }}
+              className="mt-3 flex gap-2"
+            >
+              <input
+                type="text"
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                placeholder={`Reply to Table ${selectedTable}...`}
+                className="flex-1 bg-[#f6f1e7]/70 border border-[#07292a]/15 rounded-lg px-3.5 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-[#e9b938] text-[#07292a] font-semibold text-sm flex items-center gap-1.5 cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>Send</span>
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- KITCHEN CHEF SCREEN (Simple Tickets + Sound Alert + Overdue Timer + Sold out toggles) ---------------- */
+export const ChefScreen: React.FC = () => {
+  const {
+    orders,
+    menu,
+    soundEnabled,
+    setSoundEnabled,
+    setOrderStatus,
+    toggleSoldOut,
+  } = useRestaurant();
+
+  const knownIdsRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    const receivedIds = orders
+      .filter((o) => o.status === 'received')
+      .map((o) => o.id);
+
+    if (knownIdsRef.current === null) {
+      knownIdsRef.current = new Set(receivedIds);
+      return;
+    }
+
+    const hasNew = receivedIds.some((id) => !knownIdsRef.current?.has(id));
+    if (hasNew && soundEnabled) {
+      playKitchenChime();
+    }
+    knownIdsRef.current = new Set(receivedIds);
+  }, [orders, soundEnabled]);
+
+  const activeTickets = orders.filter(
+    (o) => o.status !== 'served' && o.status !== 'declined'
+  );
+
+  const nextAction = (status: OrderStatus): { label: string; next: OrderStatus } | null => {
+    if (status === 'received') return { label: 'Accept', next: 'accepted' };
+    if (status === 'accepted') return { label: 'Start preparing', next: 'preparing' };
+    if (status === 'preparing') return { label: 'Mark ready', next: 'ready' };
+    return null;
+  };
+
+  return (
+    <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+      <div className="max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="font-display text-3xl font-semibold flex items-center gap-2.5">
+                <ChefHat className="w-7 h-7 text-[#07292a]" />
+                <span>Kitchen tickets</span>
+              </h1>
+              <p className="text-sm text-[#5a6a69]">
+                {activeTickets.length} active {activeTickets.length === 1 ? 'ticket' : 'tickets'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSoundEnabled(!soundEnabled)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#07292a]/15 text-xs font-semibold text-[#07292a] hover:bg-[#07292a] hover:text-[#f5eedc] transition-colors cursor-pointer"
+            >
+              {soundEnabled ? (
+                <>
+                  <Volume2 className="w-4 h-4" />
+                  <span>Chime alert on</span>
+                </>
+              ) : (
+                <>
+                  <VolumeX className="w-4 h-4" />
+                  <span>Muted</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {activeTickets.length === 0 ? (
+            <div className="bg-white border border-[#07292a]/12 rounded-2xl p-10 text-center">
+              <p className="font-display text-xl">All caught up</p>
+              <p className="text-sm text-[#5a6a69] mt-1">No pending kitchen tickets right now.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {activeTickets.map((ticket) => {
+                const action = nextAction(ticket.status);
+                const mins = Math.max(1, Math.round((Date.now() - ticket.createdAt) / 60000));
+                const maxPrep = Math.max(
+                  ...ticket.items.map(
+                    (i) => menu.find((m) => m.id === i.menuItemId)?.prepMinutes ?? 10
+                  ),
+                  8
+                );
+                const overdue = mins > maxPrep && ticket.status !== 'ready';
+
+                return (
+                  <div
+                    key={ticket.id}
+                    className={`bg-white rounded-2xl p-5 flex flex-col justify-between shadow-sm border ${
+                      overdue ? 'border-amber-500/70' : 'border-[#07292a]/15'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between pb-3 border-b border-[#07292a]/10">
+                        <div>
+                          <span className="font-display text-lg font-bold text-[#07292a]">
+                            Table {ticket.tableNumber}
+                          </span>
+                          <span className="ml-2 font-mono-nums text-xs text-[#5a6a69]">
+                            {ticket.id}
+                          </span>
+                        </div>
+                        {overdue ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-mono-nums font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded">
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            Overdue · {mins}m
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs font-mono-nums text-[#5a6a69]">
+                            <Clock className="w-3.5 h-3.5" />
+                            {mins}m / {maxPrep}m
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="my-4 space-y-2">
+                        {ticket.items.map((item, idx) => (
+                          <div key={idx} className="text-sm flex items-start gap-2">
+                            <VegBadge veg={item.veg} size="md" />
+                            <div>
+                              <span className="font-mono-nums font-bold mr-1.5">
+                                {item.quantity}×
+                              </span>
+                              <span className="font-medium">{item.name}</span>
+                              {item.customization && (
+                                <p className="text-xs text-[#5a6a69]">{item.customization}</p>
+                              )}
+                              {item.note && (
+                                <p className="text-xs text-amber-800 mt-0.5">Note: {item.note}</p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                        {ticket.note && (
+                          <p className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-2 text-amber-900">
+                            {ticket.note}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#07292a]/10 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-[#07292a]">
+                        {ticket.status}
+                      </span>
+                      <div className="flex gap-2">
+                        {ticket.status === 'received' && (
+                          <button
+                            type="button"
+                            onClick={() => setOrderStatus(ticket.id, 'declined')}
+                            aria-label={`Decline ${ticket.id}`}
+                            className="p-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+                          >
+                            <XCircle className="w-4 h-4" />
+                          </button>
+                        )}
+                        {action && (
+                          <button
+                            type="button"
+                            onClick={() => setOrderStatus(ticket.id, action.next)}
+                            className="px-4 py-2 rounded-lg bg-[#07292a] hover:bg-[#0d3a3b] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                          >
+                            {action.label}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Stock & Sold Out Toggles */}
+        <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
+          <h2 className="font-display text-xl font-semibold">Stock &amp; Sold out</h2>
+          <p className="text-xs text-[#5a6a69] mt-1">
+            Changes sync immediately to the guest menu book
+          </p>
+          <div className="mt-4 divide-y divide-[#07292a]/10">
+            {menu.map((item) => (
+              <div key={item.id} className="py-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <VegBadge veg={item.veg} />
+                  <span className="text-sm font-medium truncate">{item.name}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleSoldOut(item.id)}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                    item.soldOut
+                      ? 'bg-red-100 text-red-800 border border-red-200'
+                      : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  }`}
+                >
+                  {item.soldOut ? 'Sold out' : 'Available'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- CASHIER SCREEN ---------------- */
+export const CashierScreen: React.FC = () => {
+  const {
+    tables,
+    platformOrders,
+    tableBill,
+    approveBill,
+    markTablePaid,
+    closeAndResetTable,
+    setPlatformOrderStatus,
+  } = useRestaurant();
+
+  return (
+    <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+      <div className="max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 space-y-4">
+          <h1 className="font-display text-3xl font-semibold">Cashier billing</h1>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {tables.map((t) => {
+              const bill = tableBill(t.number);
+              return (
+                <div
+                  key={t.number}
+                  className="bg-white border border-[#07292a]/12 rounded-2xl p-5 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-display text-xl font-semibold">Table {t.number}</span>
+                      <span className="text-xs font-semibold capitalize text-[#07292a]">
+                        {t.billStatus.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <p className="font-mono-nums text-2xl font-bold mt-2">
+                      {fmt(bill.total)}
+                    </p>
+                    <p className="text-xs text-[#5a6a69]">
+                      {bill.items.length} unique {bill.items.length === 1 ? 'dish' : 'dishes'}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-[#07292a]/10 flex flex-wrap gap-2">
+                    {t.billStatus === 'bill_requested' && (
+                      <button
+                        type="button"
+                        onClick={() => approveBill(t.number)}
+                        className="px-3 py-1.5 rounded-lg border border-[#07292a] text-xs font-semibold cursor-pointer"
+                      >
+                        Approve bill
+                      </button>
+                    )}
+                    {bill.total > 0 && t.billStatus !== 'paid' && (
+                      <button
+                        type="button"
+                        onClick={() => markTablePaid(t.number)}
+                        className="px-3 py-1.5 rounded-lg bg-[#e9b938] text-[#07292a] text-xs font-semibold cursor-pointer"
+                      >
+                        Mark paid
+                      </button>
+                    )}
+                    {(t.occupied || bill.total > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => closeAndResetTable(t.number)}
+                        className="px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                      >
+                        Close table
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Separate Delivery Orders (never mixed into table bills) */}
+        <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
+          <h2 className="font-display text-xl font-semibold">Delivery orders</h2>
+          <p className="text-xs text-[#5a6a69] mt-1">
+            Tracked separately from dine-in table bills
+          </p>
+          <div className="mt-4 space-y-3">
+            {platformOrders.map((po) => (
+              <div
+                key={po.id}
+                className="p-3.5 rounded-xl bg-[#f6f1e7]/70 border border-[#07292a]/10"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span>
+                    {po.platform} · {po.id}
+                  </span>
+                  <span className="font-mono-nums">{fmt(orderTotal(po.items))}</span>
+                </div>
+                <p className="text-sm font-medium mt-1">{po.customerName}</p>
+                <p className="text-xs text-[#5a6a69] mt-0.5">
+                  {po.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
+                </p>
+                <div className="mt-2.5 flex items-center justify-between">
+                  <span className="text-xs capitalize font-semibold text-[#07292a]">
+                    {po.status}
+                  </span>
+                  {po.status !== 'served' && (
+                    <button
+                      type="button"
+                      onClick={() => setPlatformOrderStatus(po.id, 'served')}
+                      className="text-xs font-semibold underline cursor-pointer"
+                    >
+                      Mark dispatched
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- MANAGER SCREEN ---------------- */
+export const ManagerScreen: React.FC = () => {
+  const {
+    tables,
+    orders,
+    platformOrders,
+    menu,
+    feedbacks,
+    loyaltyMembers,
+    gstRate,
+    user,
+    signInCloud,
+    signOutCloud,
+    setGstRate,
+    addMenuItem,
+    toggleSoldOut,
+    rotateQrToken,
+    setActiveTable,
+    setRoleView,
+    setGuestTab,
+  } = useRestaurant();
+
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('180');
+  const [category, setCategory] = useState<Category>('Meals');
+  const [veg, setVeg] = useState(true);
+
+  const dineInRevenue = orders
+    .filter((o) => o.status !== 'declined')
+    .reduce((sum, o) => sum + orderTotal(o.items), 0);
+
+  const deliveryRevenue = platformOrders
+    .filter((o) => o.status !== 'declined')
+    .reduce((sum, o) => sum + orderTotal(o.items), 0);
+
+  const combinedRevenue = Math.max(1, dineInRevenue + deliveryRevenue);
+  const dineInPct = Math.round((dineInRevenue / combinedRevenue) * 100);
+  const deliveryPct = 100 - dineInPct;
+
+  const topDishes = useMemo(() => {
+    const counts = new Map<string, { name: string; qty: number; rev: number }>();
+    for (const o of orders) {
+      if (o.status === 'declined') continue;
+      for (const item of o.items) {
+        const cur = counts.get(item.name) ?? { name: item.name, qty: 0, rev: 0 };
+        cur.qty += item.quantity;
+        cur.rev += item.price * item.quantity;
+        counts.set(item.name, cur);
+      }
+    }
+    for (const po of platformOrders) {
+      if (po.status === 'declined') continue;
+      for (const item of po.items) {
+        const cur = counts.get(item.name) ?? { name: item.name, qty: 0, rev: 0 };
+        cur.qty += item.quantity;
+        cur.rev += item.price * item.quantity;
+        counts.set(item.name, cur);
+      }
+    }
+    return Array.from(counts.values())
+      .sort((a, b) => b.qty - a.qty || b.rev - a.rev)
+      .slice(0, 5);
+  }, [orders, platformOrders]);
+
+  const hourlySlots = useMemo(() => {
+    const slots = [
+      { label: '12 PM', count: 3 },
+      { label: '2 PM', count: 6 },
+      { label: '5 PM', count: 2 },
+      { label: '8 PM', count: 8 },
+      { label: '10 PM', count: 4 },
+    ];
+    const extra = orders.length;
+    slots[3].count += Math.min(6, extra);
+    const maxCount = Math.max(...slots.map((s) => s.count), 1);
+    return slots.map((s) => ({ ...s, pct: Math.round((s.count / maxCount) * 100) }));
+  }, [orders.length]);
+
+  const handleAddDish = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    addMenuItem({
+      name: name.trim(),
+      price: Math.max(10, Number(price) || 100),
+      category,
+      veg,
+      description: 'Prepared fresh to order.',
+      allergens: [],
+      prepMinutes: 10,
+    });
+    setName('');
+  };
+
+  const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://zaqsa.hotel';
+
+  return (
+    <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+      <div className="max-w-[1240px] mx-auto space-y-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl font-semibold">Manager overview</h1>
+            <p className="text-sm text-[#5a6a69]">
+              Daily analytics, menu management, scannable table QR codes, and guest loyalty
+            </p>
+          </div>
+
+          <div className="bg-white border border-[#07292a]/12 rounded-xl px-4 py-2.5 flex items-center gap-3">
+            <Cloud className="w-4 h-4 text-[#07292a]" />
+            <div className="text-xs">
+              <p className="font-semibold text-[#172828]">
+                {user ? `Cloud synced: ${user.email}` : 'Local guest session'}
+              </p>
+              <p className="text-[#5a6a69]">
+                {user ? 'Firestore live updates enabled' : 'Sign in to sync orders & menu'}
+              </p>
+            </div>
+            {user ? (
+              <button
+                type="button"
+                onClick={signOutCloud}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#f6f1e7] hover:bg-[#07292a] hover:text-[#f5eedc] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign out</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={signInCloud}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] hover:bg-[#0d3a3b] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Google Sync</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* KPI Row */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white border border-[#07292a]/12 rounded-xl p-5">
+            <span className="text-xs text-[#5a6a69]">Dine-in order value</span>
+            <p className="font-mono-nums text-2xl font-bold mt-1">{fmt(dineInRevenue)}</p>
+          </div>
+          <div className="bg-white border border-[#07292a]/12 rounded-xl p-5">
+            <span className="text-xs text-[#5a6a69]">Delivery order value</span>
+            <p className="font-mono-nums text-2xl font-bold mt-1">{fmt(deliveryRevenue)}</p>
+          </div>
+          <div className="bg-white border border-[#07292a]/12 rounded-xl p-5">
+            <span className="text-xs text-[#5a6a69]">Occupied tables</span>
+            <p className="font-mono-nums text-2xl font-bold mt-1">
+              {tables.filter((t) => t.occupied).length} / {tables.length}
+            </p>
+          </div>
+          <div className="bg-white border border-[#07292a]/12 rounded-xl p-5">
+            <span className="text-xs text-[#5a6a69]">GST rate</span>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="font-mono-nums text-2xl font-bold">{gstRate}%</span>
+              <button
+                type="button"
+                onClick={() => setGstRate(gstRate === 5 ? 12 : 5)}
+                className="text-xs underline cursor-pointer text-[#07292a]"
+              >
+                Toggle {gstRate === 5 ? '12%' : '5%'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Daily Sales & Top-Dishes Analytics */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6 space-y-4">
+            <h2 className="font-display text-xl font-semibold flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-[#07292a]" />
+              <span>Channel split</span>
+            </h2>
+            <div className="space-y-3">
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1">
+                  <span>Dine-in tables</span>
+                  <span className="font-mono-nums">
+                    {fmt(dineInRevenue)} ({dineInPct}%)
+                  </span>
+                </div>
+                <div className="h-2.5 rounded-full bg-[#f6f1e7] overflow-hidden">
+                  <div
+                    className="h-full bg-[#07292a] rounded-full"
+                    style={{ width: `${dineInPct}%` }}
+                  />
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between text-xs font-semibold mb-1">
+                  <span>Zomato / Swiggy</span>
+                  <span className="font-mono-nums">
+                    {fmt(deliveryRevenue)} ({deliveryPct}%)
+                  </span>
+                </div>
+                <div className="h-2.5 rounded-full bg-[#f6f1e7] overflow-hidden">
+                  <div
+                    className="h-full bg-[#e9b938] rounded-full"
+                    style={{ width: `${deliveryPct}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[#07292a]/10">
+              <p className="text-xs font-semibold text-[#5a6a69] mb-3">Busiest service hours</p>
+              <div className="flex items-end justify-between gap-2 h-24">
+                {hourlySlots.map((slot) => (
+                  <div key={slot.label} className="flex-1 flex flex-col items-center gap-1.5">
+                    <div className="w-full bg-[#f6f1e7] rounded-t-md h-16 flex items-end overflow-hidden">
+                      <div
+                        className="w-full bg-[#07292a] rounded-t-md transition-all"
+                        style={{ height: `${slot.pct}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-mono-nums text-[#5a6a69]">
+                      {slot.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6">
+            <h2 className="font-display text-xl font-semibold">Top-selling dishes</h2>
+            <p className="text-xs text-[#5a6a69] mt-0.5">Live order volume across tables &amp; delivery</p>
+            {topDishes.length === 0 ? (
+              <p className="text-sm text-[#5a6a69] mt-4">No orders placed yet.</p>
+            ) : (
+              <div className="mt-4 divide-y divide-[#07292a]/10">
+                {topDishes.map((d, idx) => (
+                  <div key={d.name} className="py-2.5 flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="font-mono-nums text-xs font-bold w-5 text-[#5a6a69]">
+                        #{idx + 1}
+                      </span>
+                      <span className="font-medium truncate">{d.name}</span>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="font-mono-nums text-xs font-semibold text-[#07292a]">
+                        {d.qty} sold · {fmt(d.rev)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6">
+            <h2 className="font-display text-xl font-semibold flex items-center gap-2">
+              <Award className="w-5 h-5 text-[#d8a728]" />
+              <span>Loyalty members</span>
+            </h2>
+            <p className="text-xs text-[#5a6a69] mt-0.5">
+              {loyaltyMembers.length} enrolled {loyaltyMembers.length === 1 ? 'guest' : 'guests'}
+            </p>
+            <div className="mt-4 max-h-56 overflow-y-auto divide-y divide-[#07292a]/10">
+              {loyaltyMembers.map((m) => (
+                <div key={m.id} className="py-2.5 flex items-start justify-between gap-2 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-semibold truncate">{m.name}</p>
+                    <p className="font-mono-nums text-xs text-[#5a6a69]">{m.phone}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-mono-nums text-xs font-bold text-[#07292a]">
+                      {m.points} pts
+                    </p>
+                    <p className="text-[11px] text-[#5a6a69]">{m.visits} visits</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Add Dish + Availability */}
+          <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6 space-y-5">
+            <h2 className="font-display text-xl font-semibold">Menu &amp; stock</h2>
+            <form onSubmit={handleAddDish} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Dish name"
+                className="col-span-2 bg-[#f6f1e7]/60 border border-[#07292a]/15 rounded-lg px-3 py-2 text-sm"
+              />
+              <input
+                type="number"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="Price"
+                className="bg-[#f6f1e7]/60 border border-[#07292a]/15 rounded-lg px-3 py-2 text-sm font-mono-nums"
+              />
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as Category)}
+                className="bg-[#f6f1e7]/60 border border-[#07292a]/15 rounded-lg px-2 py-2 text-sm"
+              >
+                <option value="Drinks">Drinks</option>
+                <option value="Meals">Meals</option>
+                <option value="Desserts">Desserts</option>
+              </select>
+              <div className="col-span-2 sm:col-span-4 flex items-center justify-between pt-1">
+                <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={veg}
+                    onChange={(e) => setVeg(e.target.checked)}
+                  />
+                  <span>Vegetarian dish</span>
+                </label>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add dish</span>
+                </button>
+              </div>
+            </form>
+
+            <div className="max-h-60 overflow-y-auto divide-y divide-[#07292a]/10">
+              {menu.map((item) => (
+                <div key={item.id} className="py-2 flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <VegBadge veg={item.veg} />
+                    <span className="font-medium">{item.name}</span>
+                    <span className="font-mono-nums text-xs text-[#5a6a69]">
+                      {fmt(item.price)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleSoldOut(item.id)}
+                    className={`text-xs font-semibold px-2.5 py-1 rounded cursor-pointer ${
+                      item.soldOut
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-emerald-50 text-emerald-800'
+                    }`}
+                  >
+                    {item.soldOut ? 'Sold out' : 'In stock'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Scannable Table QR Codes & Feedback */}
+          <div className="space-y-6">
+            <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-xl font-semibold flex items-center gap-2">
+                  <QrCode className="w-5 h-5" />
+                  <span>Scannable table QR codes</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#07292a]/15 text-xs font-semibold hover:bg-[#07292a] hover:text-[#f5eedc] transition-colors cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print QR sheet</span>
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {tables.map((t) => {
+                  const tableUrl = `${baseOrigin}/?table=${t.number}&token=${t.qrToken}`;
+                  return (
+                    <div
+                      key={t.number}
+                      className="p-3 rounded-xl bg-[#f6f1e7]/70 border border-[#07292a]/10 flex flex-col items-center text-center gap-2"
+                    >
+                      <div className="bg-white p-2 rounded-lg border border-[#07292a]/10">
+                        <QRCodeSVG
+                          value={tableUrl}
+                          size={76}
+                          bgColor="#ffffff"
+                          fgColor="#07292a"
+                          level="L"
+                        />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold">Table {t.number}</p>
+                        <p className="font-mono-nums text-[11px] text-[#5a6a69]">{t.qrToken}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTable(t.number);
+                            setGuestTab('menu');
+                            setRoleView('guest');
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#07292a] text-[#f5eedc] text-[11px] font-semibold cursor-pointer"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>Open</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Rotate QR token for table ${t.number}`}
+                          onClick={() => rotateQrToken(t.number)}
+                          className="p-1 rounded hover:bg-[#07292a]/10 cursor-pointer"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6">
+              <h2 className="font-display text-xl font-semibold">Recent guest feedback</h2>
+              {feedbacks.length === 0 ? (
+                <p className="text-sm text-[#5a6a69] mt-2">
+                  Guest ratings submitted after checkout appear here.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {feedbacks.map((fb) => (
+                    <div
+                      key={fb.id}
+                      className="p-3 rounded-xl bg-[#f6f1e7]/70 border border-[#07292a]/10 text-sm"
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <span>
+                          {fb.guestName} · Table {fb.tableNumber}
+                        </span>
+                        <span className="font-mono-nums text-[#d8a728]">{fb.rating} / 5</span>
+                      </div>
+                      {fb.comment && <p className="text-xs text-[#5a6a69] mt-1">{fb.comment}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
