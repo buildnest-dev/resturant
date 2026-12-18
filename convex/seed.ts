@@ -1,5 +1,7 @@
 import { internalMutation } from './_generated/server';
 import type { Id } from './_generated/dataModel';
+import type { MutationCtx } from './_generated/server';
+import { hashCode, randomCode } from './lib/secrets';
 
 /**
  * Demo restaurant `demo-kitchen`: the UI's six tables and eleven dishes, no orders, no guests.
@@ -31,6 +33,30 @@ function qrToken(): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
 
+/** Gives staff rows without a login a user and a fresh 24-hour setup code. Returned once, only hashes are stored. */
+async function issueSetupCodes(ctx: MutationCtx, restaurantId: Id<'restaurants'>) {
+  const codes: Record<string, string> = {};
+  const rows = await ctx.db
+    .query('staff')
+    .withIndex('by_restaurant_staffId', (q) => q.eq('restaurantId', restaurantId))
+    .collect();
+  for (const row of rows) {
+    if (row.role === 'owner') continue;
+    let cred = await ctx.db
+      .query('staffCredentials')
+      .withIndex('by_staff', (q) => q.eq('staffDocId', row._id))
+      .unique();
+    if (cred?.pinHash) continue; // already has a PIN
+    if (!row.userId) await ctx.db.patch(row._id, { userId: await ctx.db.insert('users', { name: row.name }) });
+    const code = randomCode(8);
+    const fields = { setupCodeHash: await hashCode(row._id, code), setupCodeExpires: Date.now() + 86_400_000 };
+    if (cred) await ctx.db.patch(cred._id, fields);
+    else await ctx.db.insert('staffCredentials', { staffDocId: row._id, failedTries: 0, ...fields });
+    codes[row.staffId] = code;
+  }
+  return codes;
+}
+
 export const demoKitchen = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -40,6 +66,7 @@ export const demoKitchen = internalMutation({
       .withIndex('by_slug', (q) => q.eq('slug', slug))
       .unique();
     if (existing) return { created: false, restaurantId: existing._id };
+    // (a second run changes nothing; use seed:demoSetupCodes to get fresh codes)
 
     const now = Date.now();
     const restaurantId = await ctx.db.insert('restaurants', {
@@ -105,7 +132,7 @@ export const demoKitchen = internalMutation({
       });
     }
 
-    // Staff rows only; nobody can sign in until phase 2 issues setup codes.
+    // Staff rows; each gets a one-time setup code so a PIN can be chosen (plan section 5).
     for (const [staffId, name, role] of [
       ['M01', 'Demo Manager', 'manager'],
       ['C01', 'Demo Cashier', 'cashier'],
@@ -115,6 +142,20 @@ export const demoKitchen = internalMutation({
       await ctx.db.insert('staff', { restaurantId, staffId, name, role, active: true, createdAt: now });
     }
 
-    return { created: true, restaurantId };
+    const setupCodes = await issueSetupCodes(ctx, restaurantId);
+    return { created: true, restaurantId, setupCodes };
+  },
+});
+
+/** Fresh setup codes for demo staff who have no PIN yet:  npx convex run seed:demoSetupCodes */
+export const demoSetupCodes = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const r = await ctx.db
+      .query('restaurants')
+      .withIndex('by_slug', (q) => q.eq('slug', 'demo-kitchen'))
+      .unique();
+    if (!r) throw new Error('Run seed:demoKitchen first.');
+    return await issueSetupCodes(ctx, r._id);
   },
 });

@@ -102,7 +102,8 @@ export default defineSchema({
   })
     .index('by_restaurant_staffId', ['restaurantId', 'staffId'])
     .index('by_restaurant_role', ['restaurantId', 'role'])
-    .index('by_userId', ['userId']),
+    .index('by_userId', ['userId'])
+    .index('by_email', ['email']),
 
   staffCredentials: defineTable({
     staffDocId: v.id('staff'),
