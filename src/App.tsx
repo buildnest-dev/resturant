@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { CheckCircle2, X } from 'lucide-react';
 import { RestaurantProvider, fmt, orderTotal, useRestaurant } from './lib/store';
 import { TopNavbar } from './components/TopNavbar';
 import { MenuFlipBook } from './components/MenuFlipBook';
@@ -24,7 +25,17 @@ import {
 } from './screens/RoleScreens';
 
 const ZaqsaAppContent: React.FC = () => {
-  const { roleView, guestTab, setGuestTab, activeTable, carts } = useRestaurant();
+  const {
+    roleView,
+    qrCustomerSession,
+    guestTab,
+    setGuestTab,
+    activeTable,
+    carts,
+    entryNotice,
+    setEntryNotice,
+    leaveTable,
+  } = useRestaurant();
 
   const tableCart = carts[activeTable] ?? [];
   const mobileCartCount = tableCart.reduce((s, c) => s + c.quantity, 0);
@@ -41,6 +52,33 @@ const ZaqsaAppContent: React.FC = () => {
 
         {roleView === 'guest' && (
           <>
+            {entryNotice && (
+              <div className="bg-[#041d1e] text-[#f5eedc] border-b border-[#e9b938]/30 px-4 sm:px-6 py-2.5">
+                <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 text-xs sm:text-sm">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#e9b938] shrink-0" />
+                    <span>{entryNotice}</span>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={leaveTable}
+                      className="text-xs font-semibold text-[#e9b938] hover:underline cursor-pointer"
+                    >
+                      Change table
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEntryNotice(null)}
+                      aria-label="Dismiss banner"
+                      className="p-1 rounded hover:bg-white/10 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             {guestTab === 'menu' && (
               <>
                 <MenuFlipBook />
@@ -73,10 +111,14 @@ const ZaqsaAppContent: React.FC = () => {
           </>
         )}
 
-        {roleView === 'staff' && <StaffScreen />}
-        {roleView === 'chef' && <ChefScreen />}
-        {roleView === 'cashier' && <CashierScreen />}
-        {roleView === 'manager' && <ManagerScreen />}
+        {!qrCustomerSession && (
+          <>
+            {roleView === 'staff' && <StaffScreen />}
+            {roleView === 'chef' && <ChefScreen />}
+            {roleView === 'cashier' && <CashierScreen />}
+            {roleView === 'manager' && <ManagerScreen />}
+          </>
+        )}
       </main>
     </div>
   );

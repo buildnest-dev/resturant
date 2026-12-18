@@ -14,6 +14,8 @@ import {
   QrCode,
   RefreshCw,
   Send,
+  UserCheck,
+  Users,
   Volume2,
   VolumeX,
   XCircle,
@@ -23,6 +25,7 @@ import {
   Category,
   OrderStatus,
   fmt,
+  getDefaultQrBaseOrigin,
   orderTotal,
   useRestaurant,
 } from '../lib/store';
@@ -36,6 +39,7 @@ export const StaffScreen: React.FC = () => {
     menu,
     orders,
     requests,
+    tableRequests,
     messages,
     carts,
     addToCart,
@@ -43,15 +47,36 @@ export const StaffScreen: React.FC = () => {
     setOrderStatus,
     resolveRequest,
     sendMessage,
+    seatTable,
+    allocateRequestToTable,
+    cancelTableRequest,
+    closeAndResetTable,
+    openTableByQrInput,
   } = useRestaurant();
 
   const [selectedTable, setSelectedTable] = useState<number>(1);
   const [tab, setTab] = useState<'floor' | 'requests' | 'messages'>('floor');
   const [reply, setReply] = useState('');
+  const [walkInName, setWalkInName] = useState('');
+  const [walkInParty, setWalkInParty] = useState<number>(2);
+  const [allocPickByReq, setAllocPickByReq] = useState<Record<string, number>>({});
 
   const tableCart = carts[selectedTable] ?? [];
   const tableMessages = messages.filter((m) => m.tableNumber === selectedTable);
   const readyOrders = orders.filter((o) => o.status === 'ready');
+  const waitingRequests = tableRequests.filter((r) => r.status === 'waiting');
+  const openTables = tables.filter((t) => !t.occupied);
+  const currentTableState = tables.find((t) => t.number === selectedTable) ?? tables[0];
+  const selectedTableHasOrders = orders.some(
+    (o) => o.tableNumber === selectedTable && o.status !== 'declined'
+  );
+
+  const suggestTableFor = (partySize: number): number | null => {
+    const exact = openTables
+      .filter((t) => t.seats >= partySize)
+      .sort((a, b) => a.seats - b.seats || a.number - b.number);
+    return exact[0]?.number ?? openTables[0]?.number ?? null;
+  };
 
   return (
     <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
@@ -69,13 +94,18 @@ export const StaffScreen: React.FC = () => {
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={`px-4 py-2 rounded-full text-xs font-semibold capitalize cursor-pointer transition-colors ${
+                className={`px-4 py-2 rounded-full text-xs font-semibold capitalize cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                   tab === t
                     ? 'bg-[#07292a] text-[#f5eedc]'
                     : 'bg-white border border-[#07292a]/15 text-[#172828]'
                 }`}
               >
-                {t}
+                <span>{t}</span>
+                {t === 'floor' && waitingRequests.length > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono-nums font-bold bg-[#e9b938] text-[#07292a]">
+                    {waitingRequests.length}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -83,8 +113,87 @@ export const StaffScreen: React.FC = () => {
 
         {tab === 'floor' && (
           <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-            {/* Tables Drawn With Chairs */}
+            {/* Tables Drawn With Chairs + Pending Allocation Queue */}
             <div className="lg:col-span-2 space-y-6">
+              {waitingRequests.length > 0 && (
+                <div className="bg-white border-2 border-[#e9b938] rounded-2xl p-5 shadow-sm">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#07292a]/10">
+                    <h2 className="font-display text-xl font-semibold flex items-center gap-2">
+                      <Users className="w-5 h-5 text-[#d8a728]" />
+                      <span>Guests waiting for table allocation</span>
+                    </h2>
+                    <span className="text-xs font-mono-nums font-bold px-2.5 py-0.5 rounded-full bg-[#e9b938]/25 text-[#07292a]">
+                      {waitingRequests.length} waiting
+                    </span>
+                  </div>
+                  <div className="mt-3 divide-y divide-[#07292a]/10">
+                    {waitingRequests.map((req) => {
+                      const fallbackTable = suggestTableFor(req.partySize);
+                      const pickedTable = allocPickByReq[req.id] ?? fallbackTable ?? tables[0]?.number ?? 1;
+                      const minsAgo = Math.max(0, Math.round((Date.now() - req.createdAt) / 60000));
+                      return (
+                        <div
+                          key={req.id}
+                          className="py-3 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div>
+                            <p className="text-sm font-semibold">
+                              {req.guestName} · Party of {req.partySize}
+                            </p>
+                            <p className="text-xs text-[#5a6a69]">
+                              #{req.id} · {minsAgo === 0 ? 'Just now' : `${minsAgo}m ago`}
+                              {req.note ? ` · "${req.note}"` : ''}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {openTables.length > 0 ? (
+                              <>
+                                <select
+                                  aria-label={`Select table for ${req.guestName}`}
+                                  value={pickedTable}
+                                  onChange={(e) =>
+                                    setAllocPickByReq((prev) => ({
+                                      ...prev,
+                                      [req.id]: Number(e.target.value),
+                                    }))
+                                  }
+                                  className="bg-[#f6f1e7] border border-[#07292a]/20 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+                                >
+                                  {openTables.map((ot) => (
+                                    <option key={ot.number} value={ot.number}>
+                                      Table {ot.number} ({ot.seats} seats)
+                                    </option>
+                                  ))}
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() => allocateRequestToTable(req.id, pickedTable)}
+                                  className="px-3.5 py-1.5 rounded-lg bg-[#e9b938] hover:bg-[#d8a728] text-[#07292a] text-xs font-semibold cursor-pointer"
+                                >
+                                  Allocate Table {pickedTable}
+                                </button>
+                              </>
+                            ) : (
+                              <span className="text-xs text-amber-800 font-medium">
+                                All tables occupied
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => cancelTableRequest(req.id)}
+                              className="px-2.5 py-1.5 rounded-lg border border-[#07292a]/15 text-xs text-[#5a6a69] hover:text-red-700 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
                 {tables.map((t) => {
                   const isSelected = selectedTable === t.number;
@@ -136,12 +245,12 @@ export const StaffScreen: React.FC = () => {
                           ))}
                         </div>
                       </div>
-                      <div className="mt-3 flex items-center justify-between text-xs">
-                        <span className={isSelected ? 'text-[#f5eedc]/80' : 'text-[#5a6a69]'}>
-                          {t.seats} seats · {t.occupied ? 'Occupied' : 'Open'}
+                      <div className="mt-3 flex items-center justify-between text-xs gap-1">
+                        <span className={`truncate ${isSelected ? 'text-[#f5eedc]/80' : 'text-[#5a6a69]'}`}>
+                          {t.seats} seats · {t.occupied ? t.guestName || 'Seated' : 'Open'}
                         </span>
                         {activeCount > 0 && (
-                          <span className="font-mono-nums font-bold text-[#e9b938]">
+                          <span className="font-mono-nums font-bold text-[#e9b938] shrink-0">
                             {activeCount} active
                           </span>
                         )}
@@ -179,44 +288,136 @@ export const StaffScreen: React.FC = () => {
               )}
             </div>
 
-            {/* Staff Quick Table Order Taking (strictly no payment actions) */}
-            <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#07292a]/10">
-                <h2 className="font-display text-xl font-semibold">
-                  Order for Table {selectedTable}
-                </h2>
-                <span className="text-xs text-[#5a6a69]">{tableCart.length} items</span>
-              </div>
-
-              <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
-                {menu.filter((m) => !m.soldOut).map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-2 py-1.5 border-b border-[#07292a]/8"
+            {/* Right Column: Table Seating + Staff Quick Table Order Taking (strictly no payment actions) */}
+            <div className="space-y-5">
+              <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-lg font-semibold flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-[#07292a]" />
+                    <span>Table {selectedTable} status</span>
+                  </h2>
+                  <span
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                      currentTableState.occupied
+                        ? 'bg-[#07292a] text-[#e9b938]'
+                        : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    }`}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <VegBadge veg={item.veg} />
-                      <span className="text-xs font-medium truncate">{item.name}</span>
+                    {currentTableState.occupied ? 'Seated' : 'Open'}
+                  </span>
+                </div>
+
+                {currentTableState.occupied ? (
+                  <div className="space-y-2.5 text-xs">
+                    <p className="text-[#5a6a69]">
+                      Guest:{' '}
+                      <strong className="text-[#172828]">
+                        {currentTableState.guestName || 'Guest'}
+                      </strong>{' '}
+                      · Party of {currentTableState.partySize ?? currentTableState.seats}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openTableByQrInput(String(selectedTable))}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] font-semibold cursor-pointer"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Open Guest Menu</span>
+                      </button>
+                      {!selectedTableHasOrders && (
+                        <button
+                          type="button"
+                          onClick={() => closeAndResetTable(selectedTable)}
+                          className="px-3 py-1.5 rounded-lg border border-[#07292a]/20 hover:bg-[#f6f1e7] font-semibold cursor-pointer"
+                        >
+                          Free table
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      seatTable(selectedTable, {
+                        guestName: walkInName || 'Walk-in Guest',
+                        partySize: Math.min(currentTableState.seats, walkInParty),
+                        enterGuest: false,
+                      });
+                      setWalkInName('');
+                    }}
+                    className="space-y-2.5"
+                  >
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={walkInName}
+                        onChange={(e) => setWalkInName(e.target.value)}
+                        placeholder="Guest name"
+                        className="flex-1 bg-[#f6f1e7]/70 border border-[#07292a]/15 rounded-lg px-3 py-1.5 text-xs"
+                      />
+                      <select
+                        aria-label="Party size"
+                        value={Math.min(currentTableState.seats, walkInParty)}
+                        onChange={(e) => setWalkInParty(Number(e.target.value))}
+                        className="bg-[#f6f1e7]/70 border border-[#07292a]/15 rounded-lg px-2 py-1.5 text-xs font-mono-nums"
+                      >
+                        {Array.from({ length: currentTableState.seats }, (_, i) => i + 1).map((n) => (
+                          <option key={n} value={n}>
+                            {n}p
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <button
-                      type="button"
-                      onClick={() => addToCart(selectedTable, item.id)}
-                      className="px-2.5 py-1 rounded bg-[#f6f1e7] hover:bg-[#07292a] hover:text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                      type="submit"
+                      className="w-full py-2 rounded-lg bg-[#07292a] hover:bg-[#0d3a3b] text-[#f5eedc] text-xs font-semibold cursor-pointer"
                     >
-                      + {fmt(item.price)}
+                      Seat walk-in at Table {selectedTable}
                     </button>
-                  </div>
-                ))}
+                  </form>
+                )}
               </div>
 
-              <button
-                type="button"
-                disabled={tableCart.length === 0}
-                onClick={() => placeOrder(selectedTable, undefined, 'staff')}
-                className="w-full py-2.5 rounded-lg bg-[#e9b938] hover:bg-[#d8a728] text-[#07292a] font-semibold text-sm disabled:opacity-40 cursor-pointer"
-              >
-                Send order to kitchen
-              </button>
+              <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#07292a]/10">
+                  <h2 className="font-display text-xl font-semibold">
+                    Order for Table {selectedTable}
+                  </h2>
+                  <span className="text-xs text-[#5a6a69]">{tableCart.length} items</span>
+                </div>
+
+                <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                  {menu.filter((m) => !m.soldOut).map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-2 py-1.5 border-b border-[#07292a]/8"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <VegBadge veg={item.veg} />
+                        <span className="text-xs font-medium truncate">{item.name}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addToCart(selectedTable, item.id)}
+                        className="px-2.5 py-1 rounded bg-[#f6f1e7] hover:bg-[#07292a] hover:text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                      >
+                        + {fmt(item.price)}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={tableCart.length === 0}
+                  onClick={() => placeOrder(selectedTable, undefined, 'staff')}
+                  className="w-full py-2.5 rounded-lg bg-[#e9b938] hover:bg-[#d8a728] text-[#07292a] font-semibold text-sm disabled:opacity-40 cursor-pointer"
+                >
+                  Send order to kitchen
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -683,6 +884,7 @@ export const ManagerScreen: React.FC = () => {
     feedbacks,
     loyaltyMembers,
     gstRate,
+    lanOrigin,
     user,
     signInCloud,
     signOutCloud,
@@ -690,15 +892,20 @@ export const ManagerScreen: React.FC = () => {
     addMenuItem,
     toggleSoldOut,
     rotateQrToken,
-    setActiveTable,
-    setRoleView,
-    setGuestTab,
   } = useRestaurant();
 
   const [name, setName] = useState('');
   const [price, setPrice] = useState('180');
   const [category, setCategory] = useState<Category>('Meals');
   const [veg, setVeg] = useState(true);
+  const [qrBaseOrigin, setQrBaseOrigin] = useState<string>(getDefaultQrBaseOrigin);
+  const [customQrEdited, setCustomQrEdited] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!customQrEdited && lanOrigin) {
+      setQrBaseOrigin(lanOrigin);
+    }
+  }, [lanOrigin, customQrEdited]);
 
   const dineInRevenue = orders
     .filter((o) => o.status !== 'declined')
@@ -766,7 +973,7 @@ export const ManagerScreen: React.FC = () => {
     setName('');
   };
 
-  const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://zaqsa.hotel';
+  const cleanQrOrigin = qrBaseOrigin.trim().replace(/\/+$/, '') || getDefaultQrBaseOrigin();
 
   return (
     <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
@@ -837,6 +1044,118 @@ export const ManagerScreen: React.FC = () => {
                 className="text-xs underline cursor-pointer text-[#07292a]"
               >
                 Toggle {gstRate === 5 ? '12%' : '5%'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Table-Wise Scannable QR Codes (Primary Manager Setup) */}
+        <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-display text-2xl font-semibold flex items-center gap-2">
+                <QrCode className="w-5 h-5 text-[#07292a]" />
+                <span>Table-wise QR codes (Customer View)</span>
+              </h2>
+              <p className="text-xs text-[#5a6a69] mt-1">
+                Scan any table QR from a phone on the same Wi-Fi — it opens only that table&apos;s Customer View.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 bg-[#f6f1e7] border border-[#07292a]/15 rounded-lg px-3 py-1.5 text-xs">
+                <span className="font-semibold text-[#5a6a69]">QR URL:</span>
+                <input
+                  type="text"
+                  value={qrBaseOrigin}
+                  onChange={(e) => {
+                    setCustomQrEdited(true);
+                    setQrBaseOrigin(e.target.value);
+                  }}
+                  className="bg-transparent font-mono-nums text-[#07292a] w-52 focus:outline-none"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#07292a]/15 text-xs font-semibold hover:bg-[#07292a] hover:text-[#f5eedc] transition-colors cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print QR sheet</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+            {tables.map((t) => {
+              const tableUrl = `${cleanQrOrigin}/?table=${t.number}&token=${t.qrToken}`;
+              return (
+                <div
+                  key={t.number}
+                  className="p-3.5 rounded-xl bg-[#f6f1e7]/70 border border-[#07292a]/12 flex flex-col items-center text-center gap-2"
+                >
+                  <div className="bg-white p-2 rounded-lg border border-[#07292a]/10">
+                    <QRCodeSVG
+                      value={tableUrl}
+                      size={104}
+                      bgColor="#ffffff"
+                      fgColor="#07292a"
+                      level="M"
+                      marginSize={2}
+                    />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">Table {t.number}</p>
+                    <p className="font-mono-nums text-[11px] text-[#5a6a69]">
+                      {t.seats} seats · {t.qrToken}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => window.open(tableUrl, '_blank', 'noopener,noreferrer')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#07292a] text-[#f5eedc] text-[11px] font-semibold cursor-pointer"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Open</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Rotate QR token for table ${t.number}`}
+                      onClick={() => rotateQrToken(t.number)}
+                      className="p-1 rounded hover:bg-[#07292a]/10 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Reception / Self Check-in QR */}
+            <div className="p-3.5 rounded-xl bg-[#07292a] text-[#f5eedc] border border-[#e9b938]/50 flex flex-col items-center text-center gap-2">
+              <div className="bg-white p-2 rounded-lg">
+                <QRCodeSVG
+                  value={`${cleanQrOrigin}/?checkin=1`}
+                  size={104}
+                  bgColor="#ffffff"
+                  fgColor="#07292a"
+                  level="M"
+                  marginSize={2}
+                />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-[#e9b938]">Check-in QR</p>
+                <p className="text-[11px] text-[#f5eedc]/75">Pick any free table</p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  window.open(`${cleanQrOrigin}/?checkin=1`, '_blank', 'noopener,noreferrer')
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#e9b938] text-[#07292a] text-[11px] font-semibold cursor-pointer"
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>Open</span>
               </button>
             </div>
           </div>
@@ -1026,73 +1345,8 @@ export const ManagerScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Scannable Table QR Codes & Feedback */}
+          {/* Recent Guest Feedback */}
           <div className="space-y-6">
-            <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-                  <QrCode className="w-5 h-5" />
-                  <span>Scannable table QR codes</span>
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#07292a]/15 text-xs font-semibold hover:bg-[#07292a] hover:text-[#f5eedc] transition-colors cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print QR sheet</span>
-                </button>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {tables.map((t) => {
-                  const tableUrl = `${baseOrigin}/?table=${t.number}&token=${t.qrToken}`;
-                  return (
-                    <div
-                      key={t.number}
-                      className="p-3 rounded-xl bg-[#f6f1e7]/70 border border-[#07292a]/10 flex flex-col items-center text-center gap-2"
-                    >
-                      <div className="bg-white p-2 rounded-lg border border-[#07292a]/10">
-                        <QRCodeSVG
-                          value={tableUrl}
-                          size={76}
-                          bgColor="#ffffff"
-                          fgColor="#07292a"
-                          level="L"
-                        />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold">Table {t.number}</p>
-                        <p className="font-mono-nums text-[11px] text-[#5a6a69]">{t.qrToken}</p>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveTable(t.number);
-                            setGuestTab('menu');
-                            setRoleView('guest');
-                          }}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#07292a] text-[#f5eedc] text-[11px] font-semibold cursor-pointer"
-                        >
-                          <ExternalLink className="w-3 h-3" />
-                          <span>Open</span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Rotate QR token for table ${t.number}`}
-                          onClick={() => rotateQrToken(t.number)}
-                          className="p-1 rounded hover:bg-[#07292a]/10 cursor-pointer"
-                        >
-                          <RefreshCw className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
             <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6">
               <h2 className="font-display text-xl font-semibold">Recent guest feedback</h2>
               {feedbacks.length === 0 ? (

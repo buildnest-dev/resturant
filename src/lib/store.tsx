@@ -27,7 +27,15 @@ export type Allergen = 'Nuts' | 'Dairy' | 'Gluten';
 export type OrderStatus = 'received' | 'accepted' | 'preparing' | 'ready' | 'served' | 'declined';
 export type BillStatus = 'open' | 'bill_requested' | 'bill_approved' | 'paid';
 export type RoleView = 'guest' | 'staff' | 'chef' | 'cashier' | 'manager' | 'landing';
+export type StaffRole = 'staff' | 'chef' | 'cashier' | 'manager';
 export type GuestTab = 'menu' | 'cart' | 'track' | 'chat' | 'bill' | 'thanks';
+
+export const DEFAULT_STAFF_PINS: Record<StaffRole, string> = {
+  staff: '1111',
+  chef: '2222',
+  cashier: '3333',
+  manager: '4444',
+};
 
 export interface MenuItem {
   id: string;
@@ -104,6 +112,9 @@ export interface TableState {
   number: number;
   seats: number;
   occupied: boolean;
+  guestName?: string;
+  partySize?: number;
+  seatedAt?: number;
   billStatus: BillStatus;
   splitCount: number;
   paidShares: number[];
@@ -111,6 +122,17 @@ export interface TableState {
   groupMode: boolean;
   activeDiner: string;
   diners: string[];
+}
+
+export interface TableAllocationRequest {
+  id: string;
+  guestName: string;
+  partySize: number;
+  phone?: string;
+  note?: string;
+  status: 'waiting' | 'allocated' | 'cancelled';
+  allocatedTable?: number;
+  createdAt: number;
 }
 
 export interface FeedbackEntry {
@@ -262,10 +284,10 @@ export const INITIAL_MENU: MenuItem[] = [
 ];
 
 const INITIAL_TABLES: TableState[] = [
-  { number: 1, seats: 4, occupied: true, billStatus: 'open', splitCount: 1, paidShares: [], qrToken: 'T1-8492', groupMode: false, activeDiner: 'You', diners: ['You'] },
-  { number: 2, seats: 2, occupied: true, billStatus: 'open', splitCount: 1, paidShares: [], qrToken: 'T2-3104', groupMode: false, activeDiner: 'Guest', diners: ['Guest'] },
+  { number: 1, seats: 4, occupied: true, guestName: 'Aanya', partySize: 3, seatedAt: Date.now() - 22 * 60 * 1000, billStatus: 'open', splitCount: 1, paidShares: [], qrToken: 'T1-8492', groupMode: false, activeDiner: 'Aanya', diners: ['Aanya'] },
+  { number: 2, seats: 2, occupied: true, guestName: 'Rohan', partySize: 2, seatedAt: Date.now() - 18 * 60 * 1000, billStatus: 'open', splitCount: 1, paidShares: [], qrToken: 'T2-3104', groupMode: false, activeDiner: 'Rohan', diners: ['Rohan'] },
   { number: 3, seats: 6, occupied: false, billStatus: 'open', splitCount: 1, paidShares: [], qrToken: 'T3-5921', groupMode: false, activeDiner: 'Guest', diners: ['Guest'] },
-  { number: 4, seats: 4, occupied: true, billStatus: 'bill_requested', splitCount: 2, paidShares: [], qrToken: 'T4-1187', groupMode: false, activeDiner: 'Guest', diners: ['Guest'] },
+  { number: 4, seats: 4, occupied: true, guestName: 'Vikram', partySize: 4, seatedAt: Date.now() - 32 * 60 * 1000, billStatus: 'bill_requested', splitCount: 2, paidShares: [], qrToken: 'T4-1187', groupMode: false, activeDiner: 'Vikram', diners: ['Vikram'] },
   { number: 5, seats: 4, occupied: false, billStatus: 'open', splitCount: 1, paidShares: [], qrToken: 'T5-6420', groupMode: false, activeDiner: 'Guest', diners: ['Guest'] },
   { number: 6, seats: 8, occupied: false, billStatus: 'open', splitCount: 1, paidShares: [], qrToken: 'T6-9073', groupMode: false, activeDiner: 'Guest', diners: ['Guest'] },
 ];
@@ -344,17 +366,222 @@ export function orderTotal(items: { price: number; quantity: number }[]): number
   return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 }
 
-function getInitialTableFromUrl(): number {
-  if (typeof window === 'undefined') return 1;
-  const params = new URLSearchParams(window.location.search);
-  const tParam = Number(params.get('table'));
-  if (tParam >= 1 && tParam <= 6) return tParam;
-  const match = window.location.pathname.match(/\/t\/(\d+)/);
-  if (match) {
-    const n = Number(match[1]);
-    if (n >= 1 && n <= 6) return n;
+const STORAGE_KEY = 'zaqsa-restaurant-state-v1';
+const REQUEST_SESSION_KEY = 'zaqsa-active-table-request-v1';
+const QR_CUSTOMER_SESSION_KEY = 'zaqsa-qr-customer-v1';
+const SYNC_CHANNEL = 'zaqsa-restaurant-sync';
+
+/** The same-Wi-Fi dev sync exists only in development; in production it answers 'off' without a request. */
+const devSyncFetch = (input: string, init?: RequestInit): Promise<Response> =>
+  process.env.NODE_ENV === 'production' ? Promise.resolve(new Response(null, { status: 404 })) : fetch(input, init);
+
+export function getDefaultQrBaseOrigin(): string {
+  if (typeof window === 'undefined') return 'https://zaqsa.hotel';
+  const host = window.location.hostname;
+  const envLan = process.env.NEXT_PUBLIC_DEV_LAN_ORIGIN;
+  if (
+    (host === 'localhost' || host === '127.0.0.1') &&
+    typeof envLan === 'string' &&
+    envLan.length > 0
+  ) {
+    return envLan;
   }
-  return 1;
+  return window.location.origin;
+}
+
+interface PersistedRestaurantState {
+  menu: MenuItem[];
+  tables: TableState[];
+  carts: Record<number, CartItem[]>;
+  orders: Order[];
+  platformOrders: PlatformOrder[];
+  requests: GuestRequest[];
+  tableRequests: TableAllocationRequest[];
+  messages: ChatMessage[];
+  feedbacks: FeedbackEntry[];
+  loyaltyMembers: LoyaltyMember[];
+  gstRate: number;
+  staffPins: Record<StaffRole, string>;
+}
+
+function loadPersistedState(): Partial<PersistedRestaurantState> | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedRestaurantState>;
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadSavedRequestId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.sessionStorage.getItem(REQUEST_SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function loadSavedQrCustomerSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.sessionStorage.getItem(QR_CUSTOMER_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveQrCustomerSession(val: boolean) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (val) window.sessionStorage.setItem(QR_CUSTOMER_SESSION_KEY, '1');
+    else window.sessionStorage.removeItem(QR_CUSTOMER_SESSION_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function saveRequestIdSession(id: string | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (id) window.sessionStorage.setItem(REQUEST_SESSION_KEY, id);
+    else window.sessionStorage.removeItem(REQUEST_SESSION_KEY);
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function syncTableUrl(tableNumber: number | null, token?: string, keepCheckin = false) {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('role');
+    if (tableNumber !== null) {
+      url.searchParams.delete('checkin');
+      url.searchParams.set('table', String(tableNumber));
+      if (token) url.searchParams.set('token', token);
+      else url.searchParams.delete('token');
+    } else {
+      url.searchParams.delete('table');
+      url.searchParams.delete('token');
+      if (keepCheckin) url.searchParams.set('checkin', '1');
+      else url.searchParams.delete('checkin');
+      if (/^\/(t\/\d+|staff|chef|cashier|manager|admin)\/?$/i.test(url.pathname)) {
+        url.pathname = '/';
+      }
+    }
+    window.history.replaceState({}, '', url.toString());
+  } catch {
+    // ignore history errors
+  }
+}
+
+interface InitialRoute {
+  tableNumber: number;
+  roleView: RoleView;
+  expiredNotice: string | null;
+  seatOnOpen: boolean;
+  qrCustomerSession: boolean;
+}
+
+function getInitialRouteFromUrl(currentTables: TableState[]): InitialRoute {
+  if (typeof window === 'undefined') {
+    return {
+      tableNumber: 1,
+      roleView: 'manager',
+      expiredNotice: null,
+      seatOnOpen: false,
+      qrCustomerSession: false,
+    };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const roleParam = params.get('role') as RoleView | null;
+  const validRoles: RoleView[] = ['guest', 'staff', 'chef', 'cashier', 'manager', 'landing'];
+
+  const tParam = Number(params.get('table'));
+  const tokenParam = params.get('token');
+  const checkinParam = params.get('checkin');
+  const pathMatch = window.location.pathname.match(/\/t\/(\d+)/);
+  const pathTable = pathMatch ? Number(pathMatch[1]) : NaN;
+  const requestedTable =
+    tParam >= 1 && tParam <= 6 ? tParam : pathTable >= 1 && pathTable <= 6 ? pathTable : null;
+
+  if (requestedTable !== null) {
+    saveQrCustomerSession(true);
+    const matchedTable = currentTables.find((t) => t.number === requestedTable);
+    if (tokenParam && matchedTable && matchedTable.qrToken !== tokenParam) {
+      return {
+        tableNumber: requestedTable,
+        roleView: 'landing',
+        expiredNotice: `That QR code for Table ${requestedTable} has expired. Please scan the current QR on your table or select an available table below.`,
+        seatOnOpen: false,
+        qrCustomerSession: true,
+      };
+    }
+    return {
+      tableNumber: requestedTable,
+      roleView: 'guest',
+      expiredNotice: null,
+      seatOnOpen: true,
+      qrCustomerSession: true,
+    };
+  }
+
+  if (checkinParam === '1' || checkinParam === 'true') {
+    saveQrCustomerSession(true);
+    return {
+      tableNumber: 1,
+      roleView: 'landing',
+      expiredNotice: null,
+      seatOnOpen: false,
+      qrCustomerSession: true,
+    };
+  }
+
+  if (loadSavedQrCustomerSession()) {
+    return {
+      tableNumber: 1,
+      roleView: 'landing',
+      expiredNotice: null,
+      seatOnOpen: false,
+      qrCustomerSession: true,
+    };
+  }
+
+  const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  if (cleanPath === '/staff') {
+    return { tableNumber: 1, roleView: 'staff', expiredNotice: null, seatOnOpen: false, qrCustomerSession: false };
+  }
+  if (cleanPath === '/chef' || cleanPath === '/kitchen') {
+    return { tableNumber: 1, roleView: 'chef', expiredNotice: null, seatOnOpen: false, qrCustomerSession: false };
+  }
+  if (cleanPath === '/cashier') {
+    return { tableNumber: 1, roleView: 'cashier', expiredNotice: null, seatOnOpen: false, qrCustomerSession: false };
+  }
+  if (cleanPath === '/manager' || cleanPath === '/admin') {
+    return { tableNumber: 1, roleView: 'manager', expiredNotice: null, seatOnOpen: false, qrCustomerSession: false };
+  }
+
+  if (roleParam && validRoles.includes(roleParam)) {
+    return {
+      tableNumber: 1,
+      roleView: roleParam,
+      expiredNotice: null,
+      seatOnOpen: false,
+      qrCustomerSession: false,
+    };
+  }
+
+  return {
+    tableNumber: 1,
+    roleView: 'manager',
+    expiredNotice: null,
+    seatOnOpen: false,
+    qrCustomerSession: false,
+  };
 }
 
 interface AddToCartOptions {
@@ -377,6 +604,10 @@ interface RestaurantContextValue {
   orders: Order[];
   platformOrders: PlatformOrder[];
   requests: GuestRequest[];
+  tableRequests: TableAllocationRequest[];
+  activeAllocationRequestId: string | null;
+  entryNotice: string | null;
+  setEntryNotice: (msg: string | null) => void;
   messages: ChatMessage[];
   feedbacks: FeedbackEntry[];
   loyaltyMembers: LoyaltyMember[];
@@ -408,6 +639,30 @@ interface RestaurantContextValue {
   markTablePaid: (tableNumber: number) => void;
   closeAndResetTable: (tableNumber: number) => void;
   rotateQrToken: (tableNumber: number) => void;
+  allocateBestTable: (
+    partySize: number,
+    guestName?: string
+  ) => { ok: true; table: TableState } | { ok: false; reason: string };
+  seatTable: (
+    tableNumber: number,
+    opts?: { guestName?: string; partySize?: number; enterGuest?: boolean }
+  ) => void;
+  joinSeatedTable: (tableNumber: number, dinerName: string) => void;
+  requestTableAllocation: (
+    guestName: string,
+    partySize: number,
+    opts?: { phone?: string; note?: string }
+  ) => TableAllocationRequest;
+  allocateRequestToTable: (requestId: string, tableNumber: number) => void;
+  cancelTableRequest: (requestId: string) => void;
+  openAllocatedRequest: (requestId: string) => void;
+  openTableByQrInput: (input: string) => { ok: boolean; error?: string };
+  leaveTable: () => void;
+  resetDemoData: () => void;
+  qrCustomerSession: boolean;
+  lanOrigin: string;
+  staffPins: Record<StaffRole, string>;
+  updateStaffPin: (role: StaffRole, pin: string) => void;
   toggleGroupMode: (tableNumber: number, enabled: boolean) => void;
   addDinerToTable: (tableNumber: number, name: string) => void;
   setActiveDiner: (tableNumber: number, name: string) => void;
@@ -419,25 +674,272 @@ interface RestaurantContextValue {
 const RestaurantContext = createContext<RestaurantContextValue | null>(null);
 
 export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activeTable, setActiveTable] = useState<number>(getInitialTableFromUrl);
-  const [roleView, setRoleView] = useState<RoleView>('guest');
+  const initialRef = useRef<{
+    persisted: Partial<PersistedRestaurantState> | null;
+    route: InitialRoute;
+  } | null>(null);
+  if (initialRef.current === null) {
+    const persisted = loadPersistedState();
+    const baseTables = persisted?.tables?.length ? persisted.tables : INITIAL_TABLES;
+    const route = getInitialRouteFromUrl(baseTables);
+    const hydratedTables =
+      route.seatOnOpen
+        ? baseTables.map((t) =>
+            t.number === route.tableNumber && !t.occupied
+              ? {
+                  ...t,
+                  occupied: true,
+                  guestName: t.guestName || 'QR Guest',
+                  partySize: t.partySize || 1,
+                  seatedAt: Date.now(),
+                  activeDiner: t.activeDiner && t.activeDiner !== 'Guest' ? t.activeDiner : 'You',
+                  diners: t.diners?.length ? t.diners : ['You'],
+                }
+              : t
+          )
+        : baseTables;
+    initialRef.current = {
+      persisted: persisted ? { ...persisted, tables: hydratedTables } : { tables: hydratedTables },
+      route,
+    };
+  }
+
+  const initPersisted = initialRef.current.persisted;
+  const initRoute = initialRef.current.route;
+
+  const [activeTable, setActiveTable] = useState<number>(initRoute.tableNumber);
+  const [roleView, setRoleViewRaw] = useState<RoleView>(initRoute.roleView);
+  const qrCustomerSession = initRoute.qrCustomerSession;
+  const setRoleView = useCallback(
+    (next: RoleView) => {
+      if (qrCustomerSession && next !== 'guest' && next !== 'landing') {
+        return;
+      }
+      setRoleViewRaw(next);
+    },
+    [qrCustomerSession]
+  );
   const [guestTab, setGuestTab] = useState<GuestTab>('menu');
-  const [menu, setMenu] = useState<MenuItem[]>(INITIAL_MENU);
-  const [tables, setTables] = useState<TableState[]>(INITIAL_TABLES);
-  const [carts, setCarts] = useState<Record<number, CartItem[]>>({});
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
-  const [platformOrders, setPlatformOrders] = useState<PlatformOrder[]>(INITIAL_PLATFORM_ORDERS);
-  const [requests, setRequests] = useState<GuestRequest[]>(INITIAL_REQUESTS);
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
-  const [feedbacks, setFeedbacks] = useState<FeedbackEntry[]>([]);
-  const [loyaltyMembers, setLoyaltyMembers] = useState<LoyaltyMember[]>(INITIAL_LOYALTY);
-  const [gstRate, setGstRate] = useState<number>(5);
+  const [menu, setMenu] = useState<MenuItem[]>(initPersisted?.menu ?? INITIAL_MENU);
+  const [tables, setTables] = useState<TableState[]>(initPersisted?.tables ?? INITIAL_TABLES);
+  const [carts, setCarts] = useState<Record<number, CartItem[]>>(initPersisted?.carts ?? {});
+  const [orders, setOrders] = useState<Order[]>(initPersisted?.orders ?? INITIAL_ORDERS);
+  const [platformOrders, setPlatformOrders] = useState<PlatformOrder[]>(
+    initPersisted?.platformOrders ?? INITIAL_PLATFORM_ORDERS
+  );
+  const [requests, setRequests] = useState<GuestRequest[]>(
+    initPersisted?.requests ?? INITIAL_REQUESTS
+  );
+  const [tableRequests, setTableRequests] = useState<TableAllocationRequest[]>(
+    initPersisted?.tableRequests ?? []
+  );
+  const [activeAllocationRequestId, setActiveAllocationRequestId] = useState<string | null>(
+    loadSavedRequestId
+  );
+  const [entryNotice, setEntryNotice] = useState<string | null>(initRoute.expiredNotice);
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    initPersisted?.messages ?? INITIAL_MESSAGES
+  );
+  const [feedbacks, setFeedbacks] = useState<FeedbackEntry[]>(initPersisted?.feedbacks ?? []);
+  const [loyaltyMembers, setLoyaltyMembers] = useState<LoyaltyMember[]>(
+    initPersisted?.loyaltyMembers ?? INITIAL_LOYALTY
+  );
+  const [gstRate, setGstRate] = useState<number>(initPersisted?.gstRate ?? 5);
+  const [staffPins, setStaffPins] = useState<Record<StaffRole, string>>(
+    initPersisted?.staffPins ?? DEFAULT_STAFF_PINS
+  );
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [cloudConnected, setCloudConnected] = useState<boolean>(false);
+  const [lanOrigin, setLanOrigin] = useState<string>(getDefaultQrBaseOrigin);
   const seededMenuRef = useRef<boolean>(false);
+  const isApplyingSyncRef = useRef<boolean>(false);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  const clientIdRef = useRef<string>(
+    typeof Math !== 'undefined' ? `c-${Math.random().toString(36).slice(2, 10)}` : 'c-ssr'
+  );
+  const syncVersionRef = useRef<number>(0);
+  const hasBootstrappedSyncRef = useRef<boolean>(false);
+
+  const applySnapshot = useCallback((next: Partial<PersistedRestaurantState>) => {
+    isApplyingSyncRef.current = true;
+    if (Array.isArray(next.menu)) setMenu(next.menu);
+    if (Array.isArray(next.tables)) setTables(next.tables);
+    if (next.carts && typeof next.carts === 'object') setCarts(next.carts);
+    if (Array.isArray(next.orders)) setOrders(next.orders);
+    if (Array.isArray(next.platformOrders)) setPlatformOrders(next.platformOrders);
+    if (Array.isArray(next.requests)) setRequests(next.requests);
+    if (Array.isArray(next.tableRequests)) setTableRequests(next.tableRequests);
+    if (Array.isArray(next.messages)) setMessages(next.messages);
+    if (Array.isArray(next.feedbacks)) setFeedbacks(next.feedbacks);
+    if (Array.isArray(next.loyaltyMembers)) setLoyaltyMembers(next.loyaltyMembers);
+    if (typeof next.gstRate === 'number') setGstRate(next.gstRate);
+    if (next.staffPins && typeof next.staffPins === 'object') setStaffPins(next.staffPins);
+  }, []);
+
+  // Persist & broadcast local state across tabs + Vite LAN dev server for live Phone <-> Manager sync
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isApplyingSyncRef.current) {
+      isApplyingSyncRef.current = false;
+      return;
+    }
+    const payload: PersistedRestaurantState = {
+      menu,
+      tables,
+      carts,
+      orders,
+      platformOrders,
+      requests,
+      tableRequests,
+      messages,
+      feedbacks,
+      loyaltyMembers,
+      gstRate,
+      staffPins,
+    };
+    try {
+      const serialized = JSON.stringify(payload);
+      window.localStorage.setItem(STORAGE_KEY, serialized);
+      channelRef.current?.postMessage(payload);
+    } catch {
+      // ignore storage errors
+    }
+
+    if (!hasBootstrappedSyncRef.current) return;
+    const timer = window.setTimeout(() => {
+      devSyncFetch('/api/zaqsa-state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientId: clientIdRef.current, data: payload }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json: { version?: number } | null) => {
+          if (json?.version && json.version > syncVersionRef.current) {
+            syncVersionRef.current = json.version;
+          }
+        })
+        .catch(() => {});
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [
+    menu,
+    tables,
+    carts,
+    orders,
+    platformOrders,
+    requests,
+    tableRequests,
+    messages,
+    feedbacks,
+    loyaltyMembers,
+    gstRate,
+    staffPins,
+  ]);
+
+  // Listen for updates from other browser tabs AND poll LAN dev server sync
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let bc: BroadcastChannel | null = null;
+    if ('BroadcastChannel' in window) {
+      bc = new BroadcastChannel(SYNC_CHANNEL);
+      channelRef.current = bc;
+      bc.onmessage = (ev: MessageEvent<Partial<PersistedRestaurantState>>) => {
+        if (ev.data && typeof ev.data === 'object') applySnapshot(ev.data);
+      };
+    }
+
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        try {
+          applySnapshot(JSON.parse(ev.newValue) as Partial<PersistedRestaurantState>);
+        } catch {
+          // ignore malformed payload
+        }
+      }
+    };
+    window.addEventListener('storage', onStorage);
+
+    // Initial pull from dev sync server so phone QR scan inherits Manager's live tables/menu/tokens
+    devSyncFetch('/api/zaqsa-state')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res: { version?: number; clientId?: string; lanOrigin?: string; data?: Partial<PersistedRestaurantState> | null } | null) => {
+        hasBootstrappedSyncRef.current = true;
+        if (!res) return;
+        if (res.lanOrigin) setLanOrigin(res.lanOrigin);
+        if (res.version) syncVersionRef.current = res.version;
+        if (res.data) {
+          const nextData = { ...res.data };
+          if (initRoute.seatOnOpen && Array.isArray(nextData.tables)) {
+            nextData.tables = nextData.tables.map((t) =>
+              t.number === initRoute.tableNumber && !t.occupied
+                ? {
+                    ...t,
+                    occupied: true,
+                    guestName: t.guestName || 'QR Guest',
+                    partySize: t.partySize || 1,
+                    seatedAt: Date.now(),
+                  }
+                : t
+            );
+          }
+          applySnapshot(nextData);
+        } else if (!qrCustomerSession) {
+          devSyncFetch('/api/zaqsa-state', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              clientId: clientIdRef.current,
+              data: {
+                menu,
+                tables,
+                carts,
+                orders,
+                platformOrders,
+                requests,
+                tableRequests,
+                messages,
+                feedbacks,
+                loyaltyMembers,
+                gstRate,
+                staffPins,
+              },
+            }),
+          }).catch(() => {});
+        }
+      })
+      .catch(() => {
+        hasBootstrappedSyncRef.current = true;
+      });
+
+    const pollId = window.setInterval(() => {
+      devSyncFetch('/api/zaqsa-state')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res: { version?: number; clientId?: string; data?: Partial<PersistedRestaurantState> | null } | null) => {
+          if (
+            res &&
+            typeof res.version === 'number' &&
+            res.version > syncVersionRef.current &&
+            res.clientId !== clientIdRef.current &&
+            res.data
+          ) {
+            syncVersionRef.current = res.version;
+            applySnapshot(res.data);
+          }
+        })
+        .catch(() => {});
+    }, 1500);
+
+    return () => {
+      window.clearInterval(pollId);
+      window.removeEventListener('storage', onStorage);
+      bc?.close();
+      channelRef.current = null;
+    };
+  }, [applySnapshot]);
 
   // Startup connection validation & Auth observer
   useEffect(() => {
@@ -980,14 +1482,24 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           ? {
               ...t,
               occupied: false,
+              guestName: undefined,
+              partySize: undefined,
+              seatedAt: undefined,
               billStatus: 'open',
               splitCount: 1,
               paidShares: [],
               groupMode: false,
-              activeDiner: 'You',
-              diners: ['You'],
+              activeDiner: 'Guest',
+              diners: ['Guest'],
             }
           : t
+      )
+    );
+    setTableRequests((prev) =>
+      prev.map((r) =>
+        r.allocatedTable === tableNumber && r.status === 'allocated'
+          ? { ...r, status: 'cancelled' }
+          : r
       )
     );
   }, []);
@@ -997,6 +1509,272 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setTables((prev) =>
       prev.map((t) => (t.number === tableNumber ? { ...t, qrToken: nextToken } : t))
     );
+  }, []);
+
+  const seatTable = useCallback(
+    (
+      tableNumber: number,
+      opts?: { guestName?: string; partySize?: number; enterGuest?: boolean }
+    ) => {
+      const cleanName = opts?.guestName?.trim() || 'Guest';
+      const target = tables.find((t) => t.number === tableNumber);
+      const partySize = Math.max(1, opts?.partySize ?? target?.seats ?? 2);
+      setTables((prev) =>
+        prev.map((t) =>
+          t.number === tableNumber
+            ? {
+                ...t,
+                occupied: true,
+                guestName: cleanName,
+                partySize,
+                seatedAt: Date.now(),
+                billStatus: 'open',
+                splitCount: 1,
+                paidShares: [],
+                groupMode: false,
+                activeDiner: cleanName,
+                diners: [cleanName],
+              }
+            : t
+        )
+      );
+      if (opts?.enterGuest) {
+        setActiveTable(tableNumber);
+        setGuestTab('menu');
+        setRoleView('guest');
+        setEntryNotice(`Table ${tableNumber} allocated for ${cleanName} (${partySize} ${partySize === 1 ? 'guest' : 'guests'}).`);
+        syncTableUrl(tableNumber, target?.qrToken);
+      }
+    },
+    [tables]
+  );
+
+  const allocateBestTable = useCallback(
+    (
+      partySize: number,
+      guestName?: string
+    ): { ok: true; table: TableState } | { ok: false; reason: string } => {
+      const size = Math.max(1, Math.min(8, partySize));
+      const candidates = tables
+        .filter((t) => !t.occupied && t.seats >= size)
+        .sort((a, b) => a.seats - b.seats || a.number - b.number);
+
+      if (candidates.length === 0) {
+        return {
+          ok: false,
+          reason: `No free table currently fits a party of ${size}. Ask the host to allocate one from the queue.`,
+        };
+      }
+
+      const best = candidates[0];
+      const cleanName = guestName?.trim() || 'Guest';
+      seatTable(best.number, { guestName: cleanName, partySize: size, enterGuest: true });
+      setActiveAllocationRequestId(null);
+      saveRequestIdSession(null);
+      return { ok: true, table: best };
+    },
+    [tables, seatTable]
+  );
+
+  const joinSeatedTable = useCallback(
+    (tableNumber: number, dinerName: string) => {
+      const clean = dinerName.trim() || 'Guest';
+      const target = tables.find((t) => t.number === tableNumber);
+      setTables((prev) =>
+        prev.map((t) => {
+          if (t.number !== tableNumber) return t;
+          const baseDiners = t.diners.filter((d) => d && d !== 'Guest' && d !== 'You');
+          const diners = baseDiners.includes(clean)
+            ? baseDiners
+            : [...(baseDiners.length ? baseDiners : [t.guestName || 'Host']), clean];
+          return {
+            ...t,
+            occupied: true,
+            diners,
+            activeDiner: clean,
+            groupMode: diners.length > 1,
+          };
+        })
+      );
+      setActiveTable(tableNumber);
+      setGuestTab('menu');
+      setRoleView('guest');
+      setEntryNotice(`Joined Table ${tableNumber} as ${clean}.`);
+      syncTableUrl(tableNumber, target?.qrToken);
+    },
+    [tables]
+  );
+
+  const requestTableAllocation = useCallback(
+    (guestName: string, partySize: number, opts?: { phone?: string; note?: string }): TableAllocationRequest => {
+      const id = `TBL-${Date.now().toString().slice(-4)}`;
+      const req: TableAllocationRequest = {
+        id,
+        guestName: guestName.trim() || 'Walk-in Guest',
+        partySize: Math.max(1, Math.min(12, partySize)),
+        phone: opts?.phone?.trim() || undefined,
+        note: opts?.note?.trim() || undefined,
+        status: 'waiting',
+        createdAt: Date.now(),
+      };
+      setTableRequests((prev) => [req, ...prev]);
+      setActiveAllocationRequestId(id);
+      saveRequestIdSession(id);
+      setEntryNotice(null);
+      return req;
+    },
+    []
+  );
+
+  const allocateRequestToTable = useCallback(
+    (requestId: string, tableNumber: number) => {
+      const req = tableRequests.find((r) => r.id === requestId);
+      if (!req) return;
+      setTableRequests((prev) =>
+        prev.map((r) =>
+          r.id === requestId
+            ? { ...r, status: 'allocated', allocatedTable: tableNumber }
+            : r
+        )
+      );
+      seatTable(tableNumber, {
+        guestName: req.guestName,
+        partySize: req.partySize,
+        enterGuest: false,
+      });
+    },
+    [tableRequests, seatTable]
+  );
+
+  const cancelTableRequest = useCallback((requestId: string) => {
+    setTableRequests((prev) =>
+      prev.map((r) => (r.id === requestId ? { ...r, status: 'cancelled' } : r))
+    );
+    setActiveAllocationRequestId((curr) => {
+      if (curr === requestId) {
+        saveRequestIdSession(null);
+        return null;
+      }
+      return curr;
+    });
+  }, []);
+
+  const openAllocatedRequest = useCallback(
+    (requestId: string) => {
+      const req = tableRequests.find((r) => r.id === requestId);
+      if (!req || req.status !== 'allocated' || !req.allocatedTable) return;
+      const target = tables.find((t) => t.number === req.allocatedTable);
+      setActiveTable(req.allocatedTable);
+      setGuestTab('menu');
+      setRoleView('guest');
+      setEntryNotice(
+        `Welcome ${req.guestName}! Table ${req.allocatedTable} is ready for your party of ${req.partySize}.`
+      );
+      setActiveAllocationRequestId(null);
+      saveRequestIdSession(null);
+      syncTableUrl(req.allocatedTable, target?.qrToken);
+    },
+    [tableRequests, tables]
+  );
+
+  const openTableByQrInput = useCallback(
+    (input: string): { ok: boolean; error?: string } => {
+      const raw = input.trim();
+      if (!raw) return { ok: false, error: 'Enter a table number (1–6) or QR code.' };
+
+      let tableNum: number | null = null;
+      let token: string | null = null;
+
+      if (/^https?:\/\//i.test(raw) || raw.includes('table=')) {
+        try {
+          const parsed = new URL(raw.startsWith('http') ? raw : `https://zaqsa.local/${raw.replace(/^\/+/, '')}`);
+          const t = Number(parsed.searchParams.get('table'));
+          if (t >= 1 && t <= 6) tableNum = t;
+          token = parsed.searchParams.get('token');
+        } catch {
+          // fall through
+        }
+      }
+
+      if (tableNum === null) {
+        const tokenMatch = raw.toUpperCase().match(/^T(\d+)-(\d+)$/);
+        if (tokenMatch) {
+          const t = Number(tokenMatch[1]);
+          if (t >= 1 && t <= 6) {
+            tableNum = t;
+            token = raw.toUpperCase();
+          }
+        } else {
+          const numMatch = raw.match(/^(?:T|TABLE\s*)?(\d+)$/i);
+          if (numMatch) {
+            const t = Number(numMatch[1]);
+            if (t >= 1 && t <= 6) tableNum = t;
+          }
+        }
+      }
+
+      if (tableNum === null) {
+        return { ok: false, error: 'Could not recognize table. Try 1–6 or a code like T3-5921.' };
+      }
+
+      const table = tables.find((t) => t.number === tableNum);
+      if (!table) return { ok: false, error: `Table ${tableNum} does not exist.` };
+
+      if (token && table.qrToken !== token) {
+        return {
+          ok: false,
+          error: `Code ${token} does not match the current QR for Table ${tableNum}.`,
+        };
+      }
+
+      if (!table.occupied) {
+        seatTable(tableNum, { guestName: 'QR Guest', partySize: 1, enterGuest: true });
+      } else {
+        setActiveTable(tableNum);
+        setGuestTab('menu');
+        setRoleView('guest');
+        setEntryNotice(`Opened Table ${tableNum}.`);
+        syncTableUrl(tableNum, table.qrToken);
+      }
+      return { ok: true };
+    },
+    [tables, seatTable]
+  );
+
+  const leaveTable = useCallback(() => {
+    setRoleViewRaw('landing');
+    setEntryNotice(null);
+    syncTableUrl(null, undefined, qrCustomerSession);
+  }, [qrCustomerSession]);
+
+  const resetDemoData = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(STORAGE_KEY);
+      window.sessionStorage.removeItem(REQUEST_SESSION_KEY);
+      devSyncFetch('/api/zaqsa-state', { method: 'DELETE' }).catch(() => {});
+    }
+    setMenu(INITIAL_MENU);
+    setTables(INITIAL_TABLES);
+    setCarts({});
+    setOrders(INITIAL_ORDERS);
+    setPlatformOrders(INITIAL_PLATFORM_ORDERS);
+    setRequests(INITIAL_REQUESTS);
+    setTableRequests([]);
+    setActiveAllocationRequestId(null);
+    setMessages(INITIAL_MESSAGES);
+    setFeedbacks([]);
+    setLoyaltyMembers(INITIAL_LOYALTY);
+    setGstRate(5);
+    setStaffPins(DEFAULT_STAFF_PINS);
+    setEntryNotice(null);
+    setRoleViewRaw(qrCustomerSession ? 'landing' : 'manager');
+    syncTableUrl(null, undefined, qrCustomerSession);
+  }, [qrCustomerSession]);
+
+  const updateStaffPin = useCallback((role: StaffRole, pin: string) => {
+    const clean = pin.replace(/[^0-9]/g, '').slice(0, 8);
+    if (clean.length < 4) return;
+    setStaffPins((prev) => ({ ...prev, [role]: clean }));
   }, []);
 
   const toggleGroupMode = useCallback((tableNumber: number, enabled: boolean) => {
@@ -1154,6 +1932,10 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       orders,
       platformOrders,
       requests,
+      tableRequests,
+      activeAllocationRequestId,
+      entryNotice,
+      setEntryNotice,
       messages,
       feedbacks,
       loyaltyMembers,
@@ -1185,6 +1967,20 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       markTablePaid,
       closeAndResetTable,
       rotateQrToken,
+      allocateBestTable,
+      seatTable,
+      joinSeatedTable,
+      requestTableAllocation,
+      allocateRequestToTable,
+      cancelTableRequest,
+      openAllocatedRequest,
+      openTableByQrInput,
+      leaveTable,
+      resetDemoData,
+      qrCustomerSession,
+      lanOrigin,
+      staffPins,
+      updateStaffPin,
       toggleGroupMode,
       addDinerToTable,
       setActiveDiner,
@@ -1195,6 +1991,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [
       activeTable,
       roleView,
+      setRoleView,
       guestTab,
       menu,
       tables,
@@ -1202,6 +1999,9 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       orders,
       platformOrders,
       requests,
+      tableRequests,
+      activeAllocationRequestId,
+      entryNotice,
       messages,
       feedbacks,
       loyaltyMembers,
@@ -1231,6 +2031,20 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       markTablePaid,
       closeAndResetTable,
       rotateQrToken,
+      allocateBestTable,
+      seatTable,
+      joinSeatedTable,
+      requestTableAllocation,
+      allocateRequestToTable,
+      cancelTableRequest,
+      openAllocatedRequest,
+      openTableByQrInput,
+      leaveTable,
+      resetDemoData,
+      qrCustomerSession,
+      lanOrigin,
+      staffPins,
+      updateStaffPin,
       toggleGroupMode,
       addDinerToTable,
       setActiveDiner,

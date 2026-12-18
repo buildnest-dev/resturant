@@ -236,7 +236,7 @@ const STEPS: { key: OrderStatus; label: string; icon: React.ReactNode }[] = [
 ];
 
 export const TrackView: React.FC = () => {
-  const { activeTable, orders, setGuestTab, setRoleView } = useRestaurant();
+  const { activeTable, orders, setGuestTab } = useRestaurant();
   const tableOrders = orders.filter((o) => o.tableNumber === activeTable);
 
   return (
@@ -308,13 +308,6 @@ export const TrackView: React.FC = () => {
                       <span className="font-mono-nums text-sm font-semibold">
                         {fmt(orderTotal(order.items))}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setRoleView('chef')}
-                        className="text-xs font-medium text-[#07292a] underline underline-offset-4 hover:text-[#d8a728] cursor-pointer"
-                      >
-                        Advance in Kitchen view →
-                      </button>
                     </div>
                   </div>
 
