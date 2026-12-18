@@ -159,3 +159,14 @@ export const demoSetupCodes = internalMutation({
     return await issueSetupCodes(ctx, r._id);
   },
 });
+
+/** Dev helper: gives the demo kitchen a UPI ID so the guest bill can show a payment QR. */
+export const demoSetUpi = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const r = await ctx.db.query('restaurants').withIndex('by_slug', (q) => q.eq('slug', 'demo-kitchen')).unique();
+    if (!r) return null;
+    await ctx.db.patch(r._id, { upiId: 'demokitchen@upi', upiPayeeName: 'Demo Kitchen', legalName: 'Demo Kitchen Pvt Ltd', gstin: '29ABCDE1234F1Z5' });
+    return 'ok';
+  },
+});

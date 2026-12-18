@@ -1,3 +1,4 @@
+import { LiveCashierControls } from './LivePay';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   AlertTriangle,
@@ -764,6 +765,7 @@ export const CashierScreen: React.FC = () => {
     markTablePaid,
     closeAndResetTable,
     setPlatformOrderStatus,
+    live,
   } = useRestaurant();
 
   return (
@@ -794,8 +796,9 @@ export const CashierScreen: React.FC = () => {
                     </p>
                   </div>
 
+                  {live && <LiveCashierControls tableNumber={t.number} />}
                   <div className="mt-4 pt-3 border-t border-[#07292a]/10 flex flex-wrap gap-2">
-                    {t.billStatus === 'bill_requested' && (
+                    {(t.billStatus === 'bill_requested' || (live && t.billStatus === 'open' && bill.total > 0)) && (
                       <button
                         type="button"
                         onClick={() => approveBill(t.number)}
@@ -804,7 +807,7 @@ export const CashierScreen: React.FC = () => {
                         Approve bill
                       </button>
                     )}
-                    {bill.total > 0 && t.billStatus !== 'paid' && (
+                    {!live && bill.total > 0 && t.billStatus !== 'paid' && (
                       <button
                         type="button"
                         onClick={() => markTablePaid(t.number)}

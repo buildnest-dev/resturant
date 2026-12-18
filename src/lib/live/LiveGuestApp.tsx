@@ -78,7 +78,14 @@ export function LiveGuestApp({ slug }: { slug: string }) {
         else setAttempt((n) => n + 1);
       }}
     >
-      <LiveRestaurantProvider mode={{ kind: 'guest', slug, visitToken }}>
+      <LiveRestaurantProvider mode={{
+          kind: 'guest', slug, visitToken,
+          onNewVisit: () => {
+            window.localStorage.removeItem(storageKey(slug));
+            setVisitToken(null);
+            setAttempt(1);
+          },
+        }}>
         <AppContent />
       </LiveRestaurantProvider>
     </VisitBoundary>

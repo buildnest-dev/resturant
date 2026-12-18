@@ -32,7 +32,8 @@ export const active = query({
       .query('visits')
       .withIndex('by_restaurant_closed', (q) => q.eq('restaurantId', restaurantId).eq('closedAt', undefined))
       .collect();
-    const out = [];
+    type View = Awaited<ReturnType<typeof presentBill>> | Awaited<ReturnType<typeof previewBill>>;
+    const out: (View & { tableNumber: number })[] = [];
     for (const visit of visits) {
       const table = await ctx.db.get(visit.tableId);
       if (!table) continue;

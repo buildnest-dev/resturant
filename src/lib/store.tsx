@@ -361,7 +361,9 @@ const INITIAL_LOYALTY: LoyaltyMember[] = [
 ];
 
 export function fmt(rupees: number): string {
-  return `₹${Math.round(rupees).toLocaleString('en-IN')}`;
+  // Whole rupees show plain; a bill with paise (a discount, GST halves) shows both digits so lines add up.
+  if (Number.isInteger(rupees)) return `₹${rupees.toLocaleString('en-IN')}`;
+  return `₹${rupees.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function orderTotal(items: { price: number; quantity: number }[]): number {
@@ -592,7 +594,34 @@ export interface AddToCartOptions {
   note?: string;
 }
 
+/** What a live restaurant's server says about one table's bill. Rupees, already converted from paise. */
+export interface LiveBill {
+  status: 'open' | 'requested' | 'approved' | 'paid' | 'void';
+  invoiceNo?: string;
+  subtotal: number;
+  discount: number;
+  serviceCharge: number;
+  gst: number;
+  roundOff: number;
+  total: number;
+  splitCount: number;
+  shares: number[];
+  paidShares: number[];
+  remaining: number;
+  upiId?: string;
+  upiPayeeName?: string;
+}
+
+export type PayMethod = 'cash' | 'upi' | 'card' | 'other';
+
 export interface RestaurantContextValue {
+  /** True when this screen runs on the live backend (not the local demo). */
+  live?: boolean;
+  liveBillFor?: (tableNumber: number) => LiveBill | null;
+  recordPayment?: (tableNumber: number, method: PayMethod, share?: number, reference?: string) => Promise<string | null>;
+  applyDiscount?: (tableNumber: number, discountRupees: number, overridePin?: string) => Promise<{ ok: boolean; reason?: string }>;
+  /** Guest only: true when the cashier has closed the table. */
+  submitLiveFeedback?: (rating: number, comment: string) => void;
   restaurantName: string;
   activeTable: number;
   setActiveTable: (table: number) => void;

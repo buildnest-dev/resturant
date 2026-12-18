@@ -1,3 +1,4 @@
+import { LivePayPanel } from './LivePay';
 import React, { useState, useMemo } from 'react';
 import {
   Minus,
@@ -525,11 +526,14 @@ export const BillView: React.FC = () => {
     payShare,
     markTablePaid,
     setGuestTab,
+    live,
+    liveBillFor,
   } = useRestaurant();
 
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'cash'>('upi');
   const tableState = tables.find((t) => t.number === activeTable) ?? tables[0];
   const bill = tableBill(activeTable);
+  const liveBill = live ? liveBillFor?.(activeTable) ?? null : null;
 
   const shareAmount = Math.ceil(bill.total / Math.max(1, tableState.splitCount));
   const upiPayAmount = tableState.splitCount > 1 ? shareAmount : bill.total;
@@ -551,6 +555,8 @@ export const BillView: React.FC = () => {
             <p className="text-sm text-[#5a6a69] mt-1">
               {tableState.billStatus === 'paid'
                 ? 'Paid in full — thank you for dining with us'
+                : tableState.billStatus === 'bill_approved'
+                ? 'Bill approved · ready to pay'
                 : tableState.billStatus === 'bill_requested'
                 ? 'Bill requested · Cashier notified'
                 : 'Itemized dine-in summary'}
@@ -619,10 +625,28 @@ export const BillView: React.FC = () => {
                   <span>Subtotal</span>
                   <span className="font-mono-nums">{fmt(bill.subtotal)}</span>
                 </div>
+                {liveBill && liveBill.discount > 0 && (
+                  <div className="flex justify-between text-[#5a6a69]">
+                    <span>Discount</span>
+                    <span className="font-mono-nums">-{fmt(liveBill.discount)}</span>
+                  </div>
+                )}
+                {liveBill && liveBill.serviceCharge > 0 && (
+                  <div className="flex justify-between text-[#5a6a69]">
+                    <span>Service charge</span>
+                    <span className="font-mono-nums">{fmt(liveBill.serviceCharge)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-[#5a6a69]">
                   <span>GST ({gstRate}%)</span>
                   <span className="font-mono-nums">{fmt(bill.gst)}</span>
                 </div>
+                {liveBill && liveBill.roundOff !== 0 && (
+                  <div className="flex justify-between text-[#5a6a69]">
+                    <span>Round-off</span>
+                    <span className="font-mono-nums">{fmt(liveBill.roundOff)}</span>
+                  </div>
+                )}
                 <div className="pt-2 border-t border-[#07292a]/10 flex justify-between text-lg font-bold text-[#07292a]">
                   <span>Total payable</span>
                   <span className="font-mono-nums">{fmt(bill.total)}</span>
@@ -631,6 +655,9 @@ export const BillView: React.FC = () => {
             </div>
 
             {/* Split & Checkout Panel */}
+            {liveBill ? (
+              <LivePayPanel bill={liveBill} tableNumber={activeTable} />
+            ) : (
             <div className="md:col-span-2 bg-[#07292a] text-[#f5eedc] rounded-2xl p-6 shadow-xl space-y-5">
               <div>
                 <div className="flex items-center justify-between">
@@ -739,6 +766,7 @@ export const BillView: React.FC = () => {
                   : `Confirm ${fmt(bill.total)} (${paymentMethod.toUpperCase()})`}
               </button>
             </div>
+            )}
           </div>
         )}
       </div>
@@ -748,7 +776,7 @@ export const BillView: React.FC = () => {
 
 /* ---------------- THANKS & FEEDBACK + LOYALTY VIEW ---------------- */
 export const ThanksView: React.FC = () => {
-  const { activeTable, tableBill, saveFeedback, joinLoyalty, setGuestTab } = useRestaurant();
+  const { activeTable, tableBill, saveFeedback, joinLoyalty, setGuestTab, live, submitLiveFeedback } = useRestaurant();
   const [rating, setRating] = useState(5);
   const [guestName, setGuestName] = useState('');
   const [comment, setComment] = useState('');
@@ -766,7 +794,8 @@ export const ThanksView: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    saveFeedback(activeTable, rating, comment, guestName);
+    if (live) submitLiveFeedback?.(rating, comment);
+    else saveFeedback(activeTable, rating, comment, guestName);
     setSubmitted(true);
   };
 
@@ -815,6 +844,7 @@ export const ThanksView: React.FC = () => {
                   ))}
                 </div>
               </div>
+              {!live && (
               <input
                 type="text"
                 value={guestName}
@@ -822,6 +852,7 @@ export const ThanksView: React.FC = () => {
                 placeholder="Your name (optional)"
                 className="w-full bg-[#f6f1e7]/60 border border-[#07292a]/15 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#07292a]"
               />
+              )}
               <textarea
                 rows={2}
                 value={comment}
@@ -843,7 +874,8 @@ export const ThanksView: React.FC = () => {
           )}
         </div>
 
-        {/* Phone Loyalty & Past Favorites */}
+        {/* Phone Loyalty & Past Favorites (demo only: live restaurants never collect guest phone numbers) */}
+        {!live && (
         <div className="bg-[#07292a] text-[#f5eedc] rounded-2xl p-6 shadow-md">
           <div className="flex items-center gap-2.5">
             <Award className="w-5 h-5 text-[#e9b938]" />
@@ -899,6 +931,8 @@ export const ThanksView: React.FC = () => {
             </div>
           )}
         </div>
+
+        )}
 
         <div className="text-center">
           <button
