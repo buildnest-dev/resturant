@@ -1,4 +1,5 @@
 import { ConvexError, v } from 'convex/values';
+import type { Id } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
 import { notFound } from './lib/errors';
 import { limiter } from './lib/limits';
@@ -27,7 +28,7 @@ export const list = query({
       ...(await ctx.db.query('requests').withIndex('by_restaurant_status', (q) => q.eq('restaurantId', restaurantId).eq('status', 'open')).collect()),
       ...(await ctx.db.query('requests').withIndex('by_restaurant_status', (q) => q.eq('restaurantId', restaurantId).eq('status', 'assigned')).collect()),
     ].sort((x, y) => x.createdAt - y.createdAt);
-    const out = [];
+    const out: { id: Id<'requests'>; tableNumber: number; label: string; status: 'open' | 'assigned' | 'resolved'; createdAt: number }[] = [];
     for (const r of rows) {
       const t = await ctx.db.get(r.tableId);
       out.push({ id: r._id, tableNumber: t?.number ?? 0, label: r.label, status: r.status, createdAt: r.createdAt });

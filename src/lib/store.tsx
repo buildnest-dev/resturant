@@ -80,6 +80,8 @@ export interface Order {
   createdAt: number;
   note?: string;
   source: 'guest' | 'staff';
+  /** Kitchen ticket number (live restaurants). Shown to people instead of the internal id. */
+  kotNumber?: number;
 }
 
 export interface PlatformOrder {
@@ -584,13 +586,13 @@ function getInitialRouteFromUrl(currentTables: TableState[]): InitialRoute {
   };
 }
 
-interface AddToCartOptions {
+export interface AddToCartOptions {
   unitPrice?: number;
   customization?: string;
   note?: string;
 }
 
-interface RestaurantContextValue {
+export interface RestaurantContextValue {
   restaurantName: string;
   activeTable: number;
   setActiveTable: (table: number) => void;
@@ -671,7 +673,7 @@ interface RestaurantContextValue {
   tableBill: (tableNumber: number) => { subtotal: number; gst: number; total: number; items: OrderItem[] };
 }
 
-const RestaurantContext = createContext<RestaurantContextValue | null>(null);
+export const RestaurantContext = createContext<RestaurantContextValue | null>(null);
 
 export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initialRef = useRef<{

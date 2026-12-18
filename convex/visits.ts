@@ -1,4 +1,5 @@
 import { ConvexError, v } from 'convex/values';
+import type { Doc, Id } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
 import { badInput } from './lib/errors';
 import { firstName, grantGuestToken, ensureOpenVisit, itemsFor } from './lib/orders';
@@ -52,7 +53,10 @@ export const guestView = query({
       .query('orders')
       .withIndex('by_restaurant_visit', (q) => q.eq('restaurantId', restaurantId).eq('visitId', visitId))
       .collect();
-    const orderViews = [];
+    const orderViews: {
+      id: Id<'orders'>; kotNumber: number; status: Doc<'orders'>['status']; createdAt: number; note: string | undefined;
+      source: 'guest' | 'staff'; items: Awaited<ReturnType<typeof itemsFor>>;
+    }[] = [];
     for (const o of orders) {
       orderViews.push({
         id: o._id,

@@ -141,7 +141,7 @@ export const StaffScreen: React.FC = () => {
                               {req.guestName} · Party of {req.partySize}
                             </p>
                             <p className="text-xs text-[#5a6a69]">
-                              #{req.id} · {minsAgo === 0 ? 'Just now' : `${minsAgo}m ago`}
+                              {req.id.length > 12 ? "Request" : `#${req.id}`} · {minsAgo === 0 ? 'Just now' : `${minsAgo}m ago`}
                               {req.note ? ` · "${req.note}"` : ''}
                             </p>
                           </div>
@@ -268,7 +268,7 @@ export const StaffScreen: React.FC = () => {
                       <div key={o.id} className="py-3 flex items-center justify-between gap-4">
                         <div>
                           <span className="font-semibold text-sm">
-                            Table {o.tableNumber} · {o.id}
+                            Table {o.tableNumber} · {o.kotNumber ? `Order #${o.kotNumber}` : o.id}
                           </span>
                           <p className="text-xs text-[#5a6a69]">
                             {o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
@@ -646,7 +646,7 @@ export const ChefScreen: React.FC = () => {
                             Table {ticket.tableNumber}
                           </span>
                           <span className="ml-2 font-mono-nums text-xs text-[#5a6a69]">
-                            {ticket.id}
+                            {ticket.kotNumber ? `#${ticket.kotNumber}` : ticket.id}
                           </span>
                         </div>
                         {overdue ? (

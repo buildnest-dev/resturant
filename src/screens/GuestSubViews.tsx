@@ -298,7 +298,7 @@ export const TrackView: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#07292a]/10">
                     <div>
                       <span className="font-mono-nums text-sm font-bold text-[#07292a]">
-                        {order.id}
+                        {order.kotNumber ? `Order #${order.kotNumber}` : order.id}
                       </span>
                       <span className="text-xs text-[#5a6a69] ml-3">
                         Ordered {minsAgo} min ago

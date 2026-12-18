@@ -10,6 +10,11 @@ import { TopNavbar } from './components/TopNavbar';
 import { MenuFlipBook } from './components/MenuFlipBook';
 import { LandingScreen } from './components/LandingScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ConvexReactClient } from 'convex/react';
+import { ConvexAuthProvider } from '@convex-dev/auth/react';
+import { CONVEX_URL, currentHost } from './lib/live/config';
+import { LiveGuestApp } from './lib/live/LiveGuestApp';
+import { LiveStaffApp } from './lib/live/LiveStaffApp';
 import {
   BillView,
   CartView,
@@ -24,7 +29,7 @@ import {
   StaffScreen,
 } from './screens/RoleScreens';
 
-const ZaqsaAppContent: React.FC = () => {
+export const AppContent: React.FC = () => {
   const {
     roleView,
     qrCustomerSession,
@@ -124,11 +129,25 @@ const ZaqsaAppContent: React.FC = () => {
   );
 };
 
+let convexClient: ConvexReactClient | null = null;
+const getConvex = () => (convexClient ??= new ConvexReactClient(CONVEX_URL));
+
 export default function App() {
+  const host = currentHost();
+  // Real restaurant addresses use the live backend. Everything else (localhost, the public site) still shows the demo.
+  if ((host.kind === 'staff' || host.kind === 'guest') && CONVEX_URL) {
+    return (
+      <ErrorBoundary>
+        <ConvexAuthProvider client={getConvex()}>
+          {host.kind === 'guest' ? <LiveGuestApp slug={host.slug} /> : <LiveStaffApp slug={host.slug} />}
+        </ConvexAuthProvider>
+      </ErrorBoundary>
+    );
+  }
   return (
     <ErrorBoundary>
       <RestaurantProvider>
-        <ZaqsaAppContent />
+        <AppContent />
       </RestaurantProvider>
     </ErrorBoundary>
   );

@@ -1,0 +1,188 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useConvexAuth, useMutation, useQuery } from 'convex/react';
+import { useAuthActions } from '@convex-dev/auth/react';
+import { api } from '../../../convex/_generated/api';
+import { LiveRestaurantProvider } from './LiveRestaurantProvider';
+import type { RoleView } from '../store';
+import { CashierScreen, ChefScreen, ManagerScreen, StaffScreen } from '../../screens/RoleScreens';
+
+const SCREEN: Record<string, { view: RoleView; label: string }> = {
+  waiter: { view: 'staff', label: 'Waiter' },
+  kitchen: { view: 'chef', label: 'Kitchen' },
+  cashier: { view: 'cashier', label: 'Cashier' },
+  manager: { view: 'manager', label: 'Manager' },
+  owner: { view: 'manager', label: 'Owner' },
+};
+
+const field = 'w-full rounded-lg bg-[#041d1e] border border-white/15 px-4 py-3 text-[#f5eedc] placeholder:text-[#f5eedc]/40 focus:outline-none focus:border-[#e9b938]';
+const primary = 'w-full rounded-lg bg-[#e9b938] text-[#07292a] font-semibold py-3 cursor-pointer disabled:opacity-50';
+
+function Frame({ title, hint, children }: { title: string; hint?: string; children?: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-[#07292a] text-[#f5eedc] flex items-center justify-center px-6 py-10">
+      <div className="w-full max-w-sm">
+        <p className="font-display text-[#e9b938] text-2xl mb-6">ZAQSA</p>
+        <h1 className="font-display text-3xl mb-2">{title}</h1>
+        {hint && <p className="text-sm text-[#f5eedc]/70 mb-6">{hint}</p>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A keypad that also takes the keyboard. A PIN is digits only. */
+function PinField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <label className="block mb-4">
+      <span className="text-sm text-[#f5eedc]/80">{label}</span>
+      <input
+        className={`${field} mt-1 tracking-[0.5em] text-center text-xl`}
+        type="password"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={6}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+      />
+      <div className="grid grid-cols-3 gap-2 mt-3">
+        {['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0'].map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-label={k === '⌫' ? 'Delete last digit' : `Digit ${k}`}
+            onClick={() => onChange(k === '⌫' ? value.slice(0, -1) : (value + k).slice(0, 6))}
+            className={`rounded-lg bg-white/10 hover:bg-white/20 py-3 text-lg cursor-pointer ${k === '0' ? 'col-start-2' : ''}`}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+    </label>
+  );
+}
+
+function SignIn({ slug }: { slug: string }) {
+  const { signIn } = useAuthActions();
+  const [staffId, setStaffId] = useState('');
+  const [pin, setPin] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn('staff-pin', { slug, staffId, pin });
+    } catch {
+      setError('Wrong Staff ID, PIN or address. After 5 wrong tries the ID is locked for 15 minutes.');
+      setPin('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Frame title="Staff sign-in" hint="Use the Staff ID and PIN your manager gave you.">
+      <form onSubmit={submit}>
+        <label className="block mb-4">
+          <span className="text-sm text-[#f5eedc]/80">Staff ID</span>
+          <input className={`${field} mt-1 uppercase`} autoComplete="username" placeholder="W01" value={staffId} onChange={(e) => setStaffId(e.target.value)} />
+        </label>
+        <PinField label="PIN" value={pin} onChange={setPin} />
+        {error && <p role="alert" className="text-sm text-[#ffb4a8] mb-4">{error}</p>}
+        <button className={primary} disabled={busy || !staffId || pin.length < 4}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <p className="text-sm text-[#f5eedc]/70 mt-5">
+          First time? <a className="text-[#e9b938] underline" href="/setup-pin">Choose your PIN</a>
+        </p>
+      </form>
+    </Frame>
+  );
+}
+
+function SetupPin({ slug }: { slug: string }) {
+  const complete = useMutation(api.staffAuth.completeSetup);
+  const [staffId, setStaffId] = useState('');
+  const [code, setCode] = useState('');
+  const [pin, setPin] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pin !== again) return setMessage({ ok: false, text: 'The two PINs are different.' });
+    setBusy(true);
+    try {
+      const r = await complete({ slug, staffId, setupCode: code, pin });
+      setMessage(r.ok ? { ok: true, text: 'PIN saved. You can sign in now.' } : { ok: false, text: r.message });
+    } catch {
+      setMessage({ ok: false, text: 'Those details did not work. Ask your manager for a new setup code.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Frame title="Choose your PIN" hint="Enter your Staff ID and the setup code your manager gave you. The code works once.">
+      <form onSubmit={submit}>
+        <label className="block mb-4">
+          <span className="text-sm text-[#f5eedc]/80">Staff ID</span>
+          <input className={`${field} mt-1 uppercase`} value={staffId} onChange={(e) => setStaffId(e.target.value)} />
+        </label>
+        <label className="block mb-4">
+          <span className="text-sm text-[#f5eedc]/80">Setup code</span>
+          <input className={`${field} mt-1`} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+        </label>
+        <PinField label="New PIN" value={pin} onChange={setPin} />
+        <PinField label="Type the PIN again" value={again} onChange={setAgain} />
+        {message && <p role="alert" className={`text-sm mb-4 ${message.ok ? 'text-[#9fe3b1]' : 'text-[#ffb4a8]'}`}>{message.text}</p>}
+        <button className={primary} disabled={busy || !staffId || !code || pin.length < 4}>{busy ? 'Saving…' : 'Save PIN'}</button>
+        <p className="text-sm mt-5"><a className="text-[#e9b938] underline" href="/sign-in">Back to sign-in</a></p>
+      </form>
+    </Frame>
+  );
+}
+
+function Shell({ slug }: { slug: string }) {
+  const { signOut } = useAuthActions();
+  const me = useQuery(api.staff.me);
+  if (me === undefined) return <Frame title="Loading…" />;
+  if (me === null || me.restaurantSlug !== slug) {
+    // A person from another restaurant, or one who was deactivated, is signed out.
+    void signOut();
+    return <Frame title="Signing out…" />;
+  }
+  const screen = SCREEN[me.role] ?? SCREEN.waiter;
+  const Screen = { staff: StaffScreen, chef: ChefScreen, cashier: CashierScreen, manager: ManagerScreen }[screen.view as 'staff'];
+  return (
+    <LiveRestaurantProvider mode={{ kind: 'staff', slug, role: screen.view }}>
+      <div className="min-h-screen flex flex-col bg-[#07292a]">
+        <header className="bg-[#041d1e] text-[#f5eedc] border-b border-white/10 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <span className="font-display text-[#e9b938] text-xl">ZAQSA</span>
+            <div className="leading-tight">
+              <p className="text-sm font-semibold">{me.restaurantName}</p>
+              <p className="text-xs text-[#f5eedc]/70">{screen.label} · {me.name}</p>
+            </div>
+          </div>
+          <button type="button" onClick={() => void signOut()} className="text-sm rounded-lg border border-white/20 px-3 py-1.5 hover:bg-white/10 cursor-pointer">
+            Sign out
+          </button>
+        </header>
+        <main className="flex-1"><Screen /></main>
+      </div>
+    </LiveRestaurantProvider>
+  );
+}
+
+export function LiveStaffApp({ slug }: { slug: string }) {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const path = typeof window === 'undefined' ? '/' : window.location.pathname;
+  if (path === '/setup-pin') return <SetupPin slug={slug} />;
+  if (isLoading) return <Frame title="Loading…" />;
+  if (!isAuthenticated) return <SignIn slug={slug} />;
+  return <Shell slug={slug} />;
+}

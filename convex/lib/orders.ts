@@ -127,7 +127,11 @@ export async function grantGuestToken(ctx: MutationCtx, visit: Doc<'visits'>): P
     .query('guestTokens')
     .withIndex('by_visit', (q) => q.eq('visitId', visit._id))
     .collect();
-  if (existing.length >= 20) throw badInput('This table already has the most phones it can have.');
+  // A table holds at most 20 phones. A new scan replaces the oldest one, so a table is never locked out.
+  if (existing.length >= 20) {
+    const oldest = existing.reduce((a, b) => (a.createdAt <= b.createdAt ? a : b));
+    await ctx.db.delete(oldest._id);
+  }
   const token = randomToken(32);
   await ctx.db.insert('guestTokens', {
     restaurantId: visit.restaurantId,

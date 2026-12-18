@@ -1,5 +1,5 @@
 import { v } from 'convex/values';
-import type { Doc } from './_generated/dataModel';
+import type { Doc, Id } from './_generated/dataModel';
 import { mutation, query, type QueryCtx } from './_generated/server';
 import { notFound } from './lib/errors';
 import { writeAudit } from './lib/audit';
@@ -16,7 +16,7 @@ async function present(ctx: QueryCtx, restaurant: Doc<'restaurants'>) {
     .withIndex('by_restaurant', (q) => q.eq('restaurantId', restaurant._id))
     .collect();
   const catName = new Map(categories.map((c) => [c._id, c.name]));
-  const out = [];
+  const out: { id: Id<'menuItems'>; name: string; category: string; pricePaise: number; description: string; veg: boolean; allergens: string[]; image: string | undefined; soldOut: boolean; bestseller: boolean; prepMinutes: number }[] = [];
   for (const i of items) {
     if (!i.active) continue;
     out.push({

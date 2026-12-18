@@ -1,4 +1,5 @@
 import { ConvexError, v } from 'convex/values';
+import type { Id } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
 import { notFound } from './lib/errors';
 import { limiter } from './lib/limits';
@@ -56,7 +57,7 @@ export const threads = query({
       .query('visits')
       .withIndex('by_restaurant_closed', (q) => q.eq('restaurantId', restaurantId).eq('closedAt', undefined))
       .collect();
-    const out = [];
+    const out: { id: Id<'messages'>; tableNumber: number; sender: 'guest' | 'staff'; senderName: string; text: string; createdAt: number }[] = [];
     for (const vis of visits) {
       const table = await ctx.db.get(vis.tableId);
       const rows = await ctx.db

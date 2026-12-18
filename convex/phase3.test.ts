@@ -115,6 +115,18 @@ describe('guest opens a table', () => {
   });
 });
 
+describe('phones at one table', () => {
+  it('the 21st scan replaces the oldest phone instead of locking the table', async () => {
+    const t = makeT();
+    const a = await setup(t, 'alpha');
+    const first = await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr });
+    for (let i = 0; i < 20; i++) await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr });
+    expect(await failure(t.query(api.visits.guestView, { hostSlug: 'alpha', visitToken: first.visitToken }))).toBe('NOT_SIGNED_IN');
+    const last = await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr });
+    expect((await t.query(api.visits.guestView, { hostSlug: 'alpha', visitToken: last.visitToken })).tableNumber).toBe(1);
+  });
+});
+
 describe('placing orders', () => {
   it('prices from the menu and ignores anything the browser might claim', async () => {
     const t = makeT();
