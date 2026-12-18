@@ -327,7 +327,7 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
     addToCart, updateCartQty, updateCartItemNote, clearCart, placeOrder, setOrderStatus, setPlatformOrderStatus: noop,
     toggleSoldOut, addMenuItem: later, addRequest, resolveRequest, sendMessage,
     requestBill, approveBill, setSplitCount, payShare: noop, markTablePaid: noop, closeAndResetTable: closeTable,
-    live: true, liveBillFor: (n: number) => bills.get(n)?.live ?? null, recordPayment, applyDiscount, submitLiveFeedback,
+    live: true, liveSlug: slug, liveBillFor: (n: number) => bills.get(n)?.live ?? null, recordPayment, applyDiscount, submitLiveFeedback,
     rotateQrToken: later,
     allocateBestTable: () => ({ ok: false, reason: 'Ask a waiter to seat you.' }),
     seatTable, joinSeatedTable: noop,

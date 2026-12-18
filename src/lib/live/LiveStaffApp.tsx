@@ -168,9 +168,12 @@ function Shell({ slug }: { slug: string }) {
               <p className="text-xs text-[#f5eedc]/70">{screen.label} · {me.name}</p>
             </div>
           </div>
-          <button type="button" onClick={() => void signOut()} className="text-sm rounded-lg border border-white/20 px-3 py-1.5 hover:bg-white/10 cursor-pointer">
-            Sign out
-          </button>
+          <div className="flex items-center gap-3">
+            <AlertBell slug={slug} />
+            <button type="button" onClick={() => void signOut()} className="text-sm rounded-lg border border-white/20 px-3 py-1.5 hover:bg-white/10 cursor-pointer">
+              Sign out
+            </button>
+          </div>
         </header>
         <main className="flex-1"><Screen /></main>
       </div>
@@ -186,3 +189,35 @@ export function LiveStaffApp({ slug }: { slug: string }) {
   if (!isAuthenticated) return <SignIn slug={slug} />;
   return <Shell slug={slug} />;
 }
+
+/** Server alerts for my role: late orders, dishes waiting to be served, requests nobody answered. */
+const AlertBell: React.FC<{ slug: string }> = ({ slug }) => {
+  const alerts = useQuery(api.alerts.mine, { hostSlug: slug });
+  const dismiss = useMutation(api.alerts.dismiss);
+  const [open, setOpen] = React.useState(false);
+  const count = alerts?.length ?? 0;
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-label={count ? `${count} alerts` : 'No alerts'}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="relative text-sm rounded-lg border border-white/20 px-3 py-1.5 hover:bg-white/10 cursor-pointer"
+      >
+        Alerts
+        {count > 0 && <span className="ml-2 inline-flex min-w-5 justify-center rounded-full bg-[#e9b938] px-1.5 text-xs font-bold text-[#07292a]">{count}</span>}
+      </button>
+      {open && (
+        <div role="region" aria-label="Alerts" className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-[#f5eedc] text-[#07292a] shadow-xl p-3 z-50 space-y-2">
+          {count === 0 ? <p className="text-sm">Nothing needs attention.</p> : alerts!.map((a) => (
+            <div key={a.id} className="flex items-start justify-between gap-3 text-sm border-b border-[#07292a]/10 pb-2 last:border-0">
+              <span>{a.text}</span>
+              <button type="button" className="text-xs underline cursor-pointer shrink-0" onClick={() => void dismiss({ hostSlug: slug, alertId: a.id })}>Dismiss</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};

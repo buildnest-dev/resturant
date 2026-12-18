@@ -170,3 +170,17 @@ export const demoSetUpi = internalMutation({
     return 'ok';
   },
 });
+
+/** Dev helper: forgets the demo manager's PIN and returns a fresh setup code:  npx convex run seed:demoResetManager */
+export const demoResetManager = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const r = await ctx.db.query('restaurants').withIndex('by_slug', (q) => q.eq('slug', 'demo-kitchen')).unique();
+    if (!r) throw new Error('Run seed:demoKitchen first.');
+    const m = await ctx.db.query('staff').withIndex('by_restaurant_staffId', (q) => q.eq('restaurantId', r._id).eq('staffId', 'M01')).unique();
+    if (!m) throw new Error('No M01 in the demo kitchen.');
+    const cred = await ctx.db.query('staffCredentials').withIndex('by_staff', (q) => q.eq('staffDocId', m._id)).unique();
+    if (cred) await ctx.db.patch(cred._id, { pinHash: undefined, failedTries: 0, lockedUntil: undefined });
+    return await issueSetupCodes(ctx, r._id);
+  },
+});

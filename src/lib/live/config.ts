@@ -24,3 +24,11 @@ export function friendlyError(e: unknown): string {
   }
 }
 export const errorCode = (e: unknown): string | undefined => (e as { data?: { code?: string } }).data?.code;
+
+/** The address a table's QR points to. In development (`localhost`) it keeps the port and plain http. */
+export function guestQrUrl(slug: string, token: string): string {
+  if (BASE_DOMAIN === 'localhost' && typeof window !== 'undefined') {
+    return `http://${slug}.menu.localhost:${window.location.port}/t/${token}`;
+  }
+  return `https://${slug}.menu.${BASE_DOMAIN}/t/${token}`;
+}

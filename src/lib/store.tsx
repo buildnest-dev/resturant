@@ -617,6 +617,8 @@ export type PayMethod = 'cash' | 'upi' | 'card' | 'other';
 export interface RestaurantContextValue {
   /** True when this screen runs on the live backend (not the local demo). */
   live?: boolean;
+  /** The restaurant's address word on a live screen. */
+  liveSlug?: string;
   liveBillFor?: (tableNumber: number) => LiveBill | null;
   recordPayment?: (tableNumber: number, method: PayMethod, share?: number, reference?: string) => Promise<string | null>;
   applyDiscount?: (tableNumber: number, discountRupees: number, overridePin?: string) => Promise<{ ok: boolean; reason?: string }>;

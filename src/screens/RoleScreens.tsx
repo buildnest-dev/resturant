@@ -1,4 +1,5 @@
 import { LiveCashierControls } from './LivePay';
+import { LiveManagerScreen } from './LiveManager';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   AlertTriangle,
@@ -879,6 +880,12 @@ export const CashierScreen: React.FC = () => {
 
 /* ---------------- MANAGER SCREEN ---------------- */
 export const ManagerScreen: React.FC = () => {
+  const { live: isLive, liveSlug } = useRestaurant();
+  if (isLive && liveSlug) return <LiveManagerScreen slug={liveSlug} />;
+  return <DemoManagerScreen />;
+};
+
+const DemoManagerScreen: React.FC = () => {
   const {
     tables,
     orders,
