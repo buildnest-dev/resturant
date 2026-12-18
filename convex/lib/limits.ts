@@ -14,5 +14,7 @@ export const limiter = new RateLimiter(components.rateLimiter, {
   orderPerVisit: { kind: 'fixed window', rate: 1, period: 20 * SECOND },
   requestPerVisit: { kind: 'fixed window', rate: 6, period: MINUTE },
   chatPerVisit: { kind: 'fixed window', rate: 20, period: MINUTE },
+  overridePerStaff: { kind: 'fixed window', rate: 5, period: 15 * MINUTE },
+  feedbackPerVisit: { kind: 'fixed window', rate: 3, period: 15 * MINUTE },
   ownerSetupPerRestaurant: { kind: 'fixed window', rate: 8, period: 15 * MINUTE },
 });

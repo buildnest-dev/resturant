@@ -6,6 +6,7 @@ import { firstName, grantGuestToken, ensureOpenVisit, itemsFor } from './lib/ord
 import { limiter } from './lib/limits';
 import { normalizeSlug } from './lib/pins';
 import { requireGuest } from './lib/tenant';
+import { findBill, presentBill, previewBill } from './lib/bills';
 
 const QR_INVALID = () => new ConvexError({ code: 'QR_INVALID' });
 
@@ -47,8 +48,15 @@ export const open = mutation({
 export const guestView = query({
   args: { hostSlug: v.string(), visitToken: v.string() },
   handler: async (ctx, a) => {
-    const { restaurantId, tableId, visitId, visit, restaurant } = await requireGuest(ctx, a.visitToken, a.hostSlug);
+    const { restaurantId, tableId, visitId, visit, restaurant } = await requireGuest(ctx, a.visitToken, a.hostSlug, { allowClosed: true });
+    // A paid table the cashier has closed: nothing of the visit is shown any more, only a thank-you.
+    if (visit.closedAt !== undefined) {
+      const feedbackGiven = (await ctx.db.query('feedback').withIndex('by_visit', (q) => q.eq('visitId', visitId)).first()) !== null;
+      return { closed: true as const, restaurantName: restaurant.name, feedbackGiven };
+    }
     const table = (await ctx.db.get(tableId))!;
+    const bill = await findBill(ctx, restaurantId, visitId);
+    const billView = bill ? await presentBill(ctx, bill) : await previewBill(ctx, restaurant, visit);
     const orders = await ctx.db
       .query('orders')
       .withIndex('by_restaurant_visit', (q) => q.eq('restaurantId', restaurantId).eq('visitId', visitId))
@@ -84,6 +92,10 @@ export const guestView = query({
       }
     }
     return {
+      closed: false as const,
+      bill: billView,
+      upiId: restaurant.upiId,
+      upiPayeeName: restaurant.upiPayeeName ?? restaurant.name,
       restaurantName: restaurant.name,
       gstPercent: restaurant.settings.gstPercent,
       tableNumber: table.number,

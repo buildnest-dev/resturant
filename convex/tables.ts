@@ -1,7 +1,8 @@
 import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
 import { writeAudit } from './lib/audit';
-import { notFound } from './lib/errors';
+import { badInput, notFound } from './lib/errors';
+import { billableLines, findBill } from './lib/bills';
 import { ensureOpenVisit } from './lib/orders';
 import { requireStaff } from './lib/tenant';
 
@@ -46,6 +47,43 @@ export const floor = query({
 });
 
 /** A waiter (or cashier, manager, owner) opens a table for guests. Nickname only, never a phone number. */
+/** Cashier closes a table once it is paid (or nothing was billed). The visit ends and the table is free again. */
+export const close = mutation({
+  args: { hostSlug: v.string(), tableNumber: v.number() },
+  handler: async (ctx, a) => {
+    const { staff, restaurantId } = await requireStaff(ctx, ['owner', 'manager', 'cashier'], a.hostSlug);
+    const table = await ctx.db
+      .query('tables')
+      .withIndex('by_restaurant_number', (q) => q.eq('restaurantId', restaurantId).eq('number', a.tableNumber))
+      .unique();
+    if (!table || !table.currentVisitId) throw notFound();
+    const visit = await ctx.db.get(table.currentVisitId);
+    if (!visit || visit.closedAt !== undefined) throw notFound();
+
+    const bill = await findBill(ctx, restaurantId, visit._id);
+    const { lines } = await billableLines(ctx, restaurantId, visit._id);
+    if (lines.length > 0 && bill?.status !== 'paid') throw badInput('Collect payment before closing this table.');
+
+    // Orders still being cooked would vanish from the kitchen's view of this table, so ask first.
+    const open = await ctx.db
+      .query('orders')
+      .withIndex('by_restaurant_visit', (q) => q.eq('restaurantId', restaurantId).eq('visitId', visit._id))
+      .collect();
+    if (open.some((o) => o.status === 'received' || o.status === 'accepted' || o.status === 'preparing')) {
+      throw badInput('The kitchen is still working on this table.');
+    }
+
+    await ctx.db.patch(visit._id, { closedAt: Date.now(), diners: [] }); // nicknames are wiped on close
+    await ctx.db.patch(table._id, { currentVisitId: undefined, status: 'free' });
+    const requests = await ctx.db
+      .query('requests')
+      .withIndex('by_restaurant_visit', (q) => q.eq('restaurantId', restaurantId).eq('visitId', visit._id))
+      .collect();
+    for (const r of requests) if (r.status !== 'resolved') await ctx.db.patch(r._id, { status: 'resolved' });
+    await writeAudit(ctx, { restaurantId, actorStaffId: staff._id, action: 'table.closed', target: `T${table.number}` });
+  },
+});
+
 export const seat = mutation({
   args: { hostSlug: v.string(), tableNumber: v.number(), nickname: v.optional(v.string()) },
   handler: async (ctx, a) => {

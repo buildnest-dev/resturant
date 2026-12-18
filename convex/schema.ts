@@ -322,7 +322,9 @@ export default defineSchema({
     rating: v.number(), // 1-5
     comment: v.optional(v.string()), // 400 chars max; no name, no phone
     createdAt: v.number(),
-  }).index('by_restaurant_created', ['restaurantId', 'createdAt']),
+  })
+    .index('by_restaurant_created', ['restaurantId', 'createdAt'])
+    .index('by_visit', ['visitId']),
 
   auditLog: defineTable({
     restaurantId: v.id('restaurants'),

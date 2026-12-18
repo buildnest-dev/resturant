@@ -57,7 +57,7 @@ export interface GuestContext {
 }
 
 /** Guest identity is a visit token only. A closed visit, unknown token or non-live restaurant is refused. */
-export async function requireGuest(ctx: Ctx, visitToken: string, hostSlug: string): Promise<GuestContext> {
+export async function requireGuest(ctx: Ctx, visitToken: string, hostSlug: string, opts?: { allowClosed?: boolean }): Promise<GuestContext> {
   if (typeof visitToken !== 'string' || visitToken.length < 20 || visitToken.length > 200) throw notSignedIn();
   const hash = await sha256Hex(visitToken);
   const grant = await ctx.db
@@ -66,7 +66,7 @@ export async function requireGuest(ctx: Ctx, visitToken: string, hostSlug: strin
     .unique();
   if (!grant) throw notSignedIn();
   const visit = await ctx.db.get(grant.visitId);
-  if (!visit || visit.closedAt !== undefined) throw notSignedIn();
+  if (!visit || (visit.closedAt !== undefined && !opts?.allowClosed)) throw notSignedIn();
   const restaurant = await ctx.db.get(visit.restaurantId);
   if (!restaurant || restaurant.status !== 'live') throw notSignedIn();
   if (restaurant.slug !== hostSlug.trim().toLowerCase()) throw notSignedIn();

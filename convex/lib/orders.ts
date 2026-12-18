@@ -64,6 +64,17 @@ export async function priceLines(ctx: MutationCtx, restaurantId: Id<'restaurants
   return { priced, subtotal };
 }
 
+/** Once the cashier has approved the bill its numbers are frozen, so nothing more can be added to this visit. */
+export async function assertBillOpen(ctx: MutationCtx, restaurantId: Id<'restaurants'>, visitId: Id<'visits'>) {
+  const bills = await ctx.db
+    .query('bills')
+    .withIndex('by_restaurant_visit', (q) => q.eq('restaurantId', restaurantId).eq('visitId', visitId))
+    .collect();
+  if (bills.some((b) => b.status === 'approved' || b.status === 'paid')) {
+    throw new ConvexError({ code: 'BILL_LOCKED', message: 'The bill is already approved. Ask the cashier to reopen it.' });
+  }
+}
+
 export async function createOrder(
   ctx: MutationCtx,
   args: {
@@ -76,6 +87,7 @@ export async function createOrder(
     note?: string;
   }
 ) {
+  await assertBillOpen(ctx, args.restaurantId, args.visitId);
   const { priced, subtotal } = await priceLines(ctx, args.restaurantId, args.lines);
   const now = Date.now();
   const kotNumber = await nextKot(ctx, args.restaurantId);

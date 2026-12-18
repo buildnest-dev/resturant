@@ -79,6 +79,13 @@ async function failure(p: Promise<unknown>) {
   return 'NO_ERROR';
 }
 
+/** guestView for a table that is still open (narrows away the closed answer). */
+async function guestOpen(t: T, args: { hostSlug: string; visitToken: string }) {
+  const v = await t.query(api.visits.guestView, args);
+  if (v.closed) throw new Error('visit is closed');
+  return v;
+}
+
 describe('guest opens a table', () => {
   it('gets a token for the right QR and address; wrong QR, wrong address and non-live all look the same', async () => {
     const t = makeT();
@@ -100,7 +107,7 @@ describe('guest opens a table', () => {
     const p2 = await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr });
     expect(p1.visitToken).not.toBe(p2.visitToken);
     await t.mutation(api.orders.placeGuest, { hostSlug: 'alpha', visitToken: p1.visitToken, lines: [{ menuItemId: a.dal, qty: 1 }] });
-    const view = await t.query(api.visits.guestView, { hostSlug: 'alpha', visitToken: p2.visitToken });
+    const view = await guestOpen(t, { hostSlug: 'alpha', visitToken: p2.visitToken });
     expect(view.orders.length).toBe(1);
   });
 
@@ -121,9 +128,9 @@ describe('phones at one table', () => {
     const a = await setup(t, 'alpha');
     const first = await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr });
     for (let i = 0; i < 20; i++) await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr });
-    expect(await failure(t.query(api.visits.guestView, { hostSlug: 'alpha', visitToken: first.visitToken }))).toBe('NOT_SIGNED_IN');
+    expect(await failure(guestOpen(t, { hostSlug: 'alpha', visitToken: first.visitToken }))).toBe('NOT_SIGNED_IN');
     const last = await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr });
-    expect((await t.query(api.visits.guestView, { hostSlug: 'alpha', visitToken: last.visitToken })).tableNumber).toBe(1);
+    expect((await guestOpen(t, { hostSlug: 'alpha', visitToken: last.visitToken })).tableNumber).toBe(1);
   });
 });
 
@@ -169,7 +176,7 @@ describe('placing orders', () => {
     const a = await setup(t, 'alpha');
     await setup(t, 'beta');
     const { visitToken } = await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr });
-    expect(await failure(t.query(api.visits.guestView, { hostSlug: 'beta', visitToken }))).toBe('NOT_SIGNED_IN');
+    expect(await failure(guestOpen(t, { hostSlug: 'beta', visitToken }))).toBe('NOT_SIGNED_IN');
     expect(await failure(t.mutation(api.orders.placeGuest, { hostSlug: 'beta', visitToken, lines: [{ menuItemId: a.dal, qty: 1 }] }))).toBe('NOT_SIGNED_IN');
   });
 
@@ -179,7 +186,7 @@ describe('placing orders', () => {
     const one = await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr });
     const two = await t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr2 });
     await t.mutation(api.orders.placeGuest, { hostSlug: 'alpha', visitToken: one.visitToken, lines: [{ menuItemId: a.dal, qty: 1 }] });
-    const v2 = await t.query(api.visits.guestView, { hostSlug: 'alpha', visitToken: two.visitToken });
+    const v2 = await guestOpen(t, { hostSlug: 'alpha', visitToken: two.visitToken });
     expect(v2.orders.length).toBe(0);
     expect(v2.tableNumber).toBe(2);
   });
@@ -216,7 +223,7 @@ describe('kitchen flow', () => {
     expect(await failure(kitchen.mutation(api.orders.setStatus, { hostSlug: 'alpha', orderId, to: 'ready' }))).toBe('BAD_INPUT');
     for (const to of ['accepted', 'preparing', 'ready'] as const) {
       await kitchen.mutation(api.orders.setStatus, { hostSlug: 'alpha', orderId, to });
-      const view = await t.query(api.visits.guestView, { hostSlug: 'alpha', visitToken });
+      const view = await guestOpen(t, { hostSlug: 'alpha', visitToken });
       expect(view.orders[0].status).toBe(to);
     }
   });
@@ -272,7 +279,7 @@ describe('requests, chat and the floor', () => {
 
     await t.mutation(api.chat.sendGuest, { hostSlug: 'alpha', visitToken, text: 'Hello' });
     await waiter.mutation(api.chat.sendStaff, { hostSlug: 'alpha', tableNumber: 1, text: 'On my way' });
-    const view = await t.query(api.visits.guestView, { hostSlug: 'alpha', visitToken });
+    const view = await guestOpen(t, { hostSlug: 'alpha', visitToken });
     expect(view.messages.map((m) => [m.sender, m.senderName, m.text])).toEqual([
       ['guest', 'You', 'Hello'],
       ['staff', 'W01', 'On my way'],

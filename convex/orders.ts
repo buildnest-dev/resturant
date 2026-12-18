@@ -4,7 +4,7 @@ import { mutation, query, type QueryCtx } from './_generated/server';
 import { writeAudit } from './lib/audit';
 import { badInput, forbidden, notFound } from './lib/errors';
 import { limiter } from './lib/limits';
-import { ACTIVE_STATUSES, createOrder, ensureOpenVisit, itemsFor } from './lib/orders';
+import { ACTIVE_STATUSES, assertBillOpen, createOrder, ensureOpenVisit, itemsFor } from './lib/orders';
 import { requireGuest, requireStaff } from './lib/tenant';
 
 const lineV = v.object({
@@ -24,6 +24,7 @@ export const placeGuest = mutation({
     if (restaurant.settings.requireSeatedBeforeGuestOrder && table.status === 'free') {
       throw new ConvexError({ code: 'WAIT_FOR_WAITER' });
     }
+    await assertBillOpen(ctx, restaurantId, visitId);
     const limited = await limiter.limit(ctx, 'orderPerVisit', { key: visitId });
     if (!limited.ok) throw new ConvexError({ code: 'RATE_LIMITED', retryAfterMs: limited.retryAfter });
     return await createOrder(ctx, { restaurantId, table, visitId, source: 'guest', lines: a.lines, note: a.note });
