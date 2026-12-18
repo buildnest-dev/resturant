@@ -60,10 +60,12 @@ export interface GuestContext {
 export async function requireGuest(ctx: Ctx, visitToken: string, hostSlug: string): Promise<GuestContext> {
   if (typeof visitToken !== 'string' || visitToken.length < 20 || visitToken.length > 200) throw notSignedIn();
   const hash = await sha256Hex(visitToken);
-  const visit = await ctx.db
-    .query('visits')
-    .withIndex('by_tokenHash', (q) => q.eq('visitTokenHash', hash))
+  const grant = await ctx.db
+    .query('guestTokens')
+    .withIndex('by_tokenHash', (q) => q.eq('tokenHash', hash))
     .unique();
+  if (!grant) throw notSignedIn();
+  const visit = await ctx.db.get(grant.visitId);
   if (!visit || visit.closedAt !== undefined) throw notSignedIn();
   const restaurant = await ctx.db.get(visit.restaurantId);
   if (!restaurant || restaurant.status !== 'live') throw notSignedIn();

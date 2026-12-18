@@ -9,19 +9,28 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as chat from "../chat.js";
 import type * as email from "../email.js";
 import type * as http from "../http.js";
 import type * as lib_audit from "../lib/audit.js";
 import type * as lib_brevo from "../lib/brevo.js";
 import type * as lib_errors from "../lib/errors.js";
+import type * as lib_ist from "../lib/ist.js";
 import type * as lib_limits from "../lib/limits.js";
+import type * as lib_orders from "../lib/orders.js";
 import type * as lib_pins from "../lib/pins.js";
 import type * as lib_secrets from "../lib/secrets.js";
 import type * as lib_tenant from "../lib/tenant.js";
+import type * as menu from "../menu.js";
+import type * as orders from "../orders.js";
 import type * as owners from "../owners.js";
+import type * as requests from "../requests.js";
+import type * as restaurants from "../restaurants.js";
 import type * as seed from "../seed.js";
 import type * as staff from "../staff.js";
 import type * as staffAuth from "../staffAuth.js";
+import type * as tables from "../tables.js";
+import type * as visits from "../visits.js";
 
 import type {
   ApiFromModules,
@@ -31,19 +40,28 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  chat: typeof chat;
   email: typeof email;
   http: typeof http;
   "lib/audit": typeof lib_audit;
   "lib/brevo": typeof lib_brevo;
   "lib/errors": typeof lib_errors;
+  "lib/ist": typeof lib_ist;
   "lib/limits": typeof lib_limits;
+  "lib/orders": typeof lib_orders;
   "lib/pins": typeof lib_pins;
   "lib/secrets": typeof lib_secrets;
   "lib/tenant": typeof lib_tenant;
+  menu: typeof menu;
+  orders: typeof orders;
   owners: typeof owners;
+  requests: typeof requests;
+  restaurants: typeof restaurants;
   seed: typeof seed;
   staff: typeof staff;
   staffAuth: typeof staffAuth;
+  tables: typeof tables;
+  visits: typeof visits;
 }>;
 
 /**

@@ -1,4 +1,4 @@
-import { RateLimiter, MINUTE } from '@convex-dev/rate-limiter';
+import { RateLimiter, MINUTE, SECOND } from '@convex-dev/rate-limiter';
 import { components } from '../_generated/api';
 
 /**
@@ -9,5 +9,10 @@ export const limiter = new RateLimiter(components.rateLimiter, {
   signInPerStaff: { kind: 'fixed window', rate: 10, period: 15 * MINUTE },
   signInPerRestaurant: { kind: 'fixed window', rate: 120, period: MINUTE },
   setupPerStaff: { kind: 'fixed window', rate: 8, period: 15 * MINUTE },
+  visitOpenPerTable: { kind: 'fixed window', rate: 30, period: MINUTE },
+  visitOpenPerRestaurant: { kind: 'fixed window', rate: 300, period: MINUTE },
+  orderPerVisit: { kind: 'fixed window', rate: 1, period: 20 * SECOND },
+  requestPerVisit: { kind: 'fixed window', rate: 6, period: MINUTE },
+  chatPerVisit: { kind: 'fixed window', rate: 20, period: MINUTE },
   ownerSetupPerRestaurant: { kind: 'fixed window', rate: 8, period: 15 * MINUTE },
 });

@@ -143,7 +143,6 @@ export default defineSchema({
   visits: defineTable({
     restaurantId: v.id('restaurants'),
     tableId: v.id('tables'),
-    visitTokenHash: v.string(),
     openedAt: v.number(),
     closedAt: v.optional(v.number()),
     openedBy: v.union(v.literal('guest'), v.literal('staff')),
@@ -152,7 +151,17 @@ export default defineSchema({
     splitCount: v.number(),
   })
     .index('by_restaurant_table_open', ['restaurantId', 'tableId', 'closedAt'])
-    .index('by_tokenHash', ['visitTokenHash']),
+    .index('by_restaurant_closed', ['restaurantId', 'closedAt']),
+
+  // A visit can have several phones (a group at one table). Only hashes of their tokens are stored.
+  guestTokens: defineTable({
+    restaurantId: v.id('restaurants'),
+    visitId: v.id('visits'),
+    tokenHash: v.string(),
+    createdAt: v.number(),
+  })
+    .index('by_tokenHash', ['tokenHash'])
+    .index('by_visit', ['visitId']),
 
   // ---------- Menu ----------
   menuCategories: defineTable({

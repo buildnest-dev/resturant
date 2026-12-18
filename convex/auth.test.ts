@@ -342,10 +342,9 @@ describe('requireGuest', () => {
   async function openVisit(t: T, restaurantId: Id<'restaurants'>, token: string, closed = false) {
     return await t.run(async (ctx) => {
       const tableId = await ctx.db.insert('tables', { restaurantId, number: 1, seats: 4, qrToken: 'q'.repeat(24), status: 'seated', active: true });
-      return await ctx.db.insert('visits', {
+      const visitId = await ctx.db.insert('visits', {
         restaurantId,
         tableId,
-        visitTokenHash: await sha256Hex(token),
         openedAt: Date.now(),
         closedAt: closed ? Date.now() : undefined,
         openedBy: 'guest',
@@ -353,6 +352,8 @@ describe('requireGuest', () => {
         diners: [],
         splitCount: 1,
       });
+      await ctx.db.insert('guestTokens', { restaurantId, visitId, tokenHash: await sha256Hex(token), createdAt: Date.now() });
+      return visitId;
     });
   }
   const TOKEN = 'a'.repeat(32);
