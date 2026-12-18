@@ -288,7 +288,8 @@ export default defineSchema({
   })
     .index('by_restaurant_visit', ['restaurantId', 'visitId'])
     .index('by_restaurant_status', ['restaurantId', 'status'])
-    .index('by_restaurant_invoice', ['restaurantId', 'fy', 'invoiceNo']),
+    .index('by_restaurant_invoice', ['restaurantId', 'fy', 'invoiceNo'])
+    .index('by_restaurant_paid', ['restaurantId', 'paidAt']),
 
   payments: defineTable({
     restaurantId: v.id('restaurants'),

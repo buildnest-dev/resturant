@@ -1,5 +1,6 @@
 import { ConvexError, v } from 'convex/values';
 import type { Doc } from './_generated/dataModel';
+import { internal } from './_generated/api';
 import { mutation, query, type QueryCtx } from './_generated/server';
 import { writeAudit } from './lib/audit';
 import { badInput, forbidden, notFound } from './lib/errors';
@@ -165,6 +166,7 @@ export const setStatus = mutation({
       statusTimes: { ...order.statusTimes, [a.to]: Date.now() },
       declineReason: a.to === 'declined' ? (a.reason ?? '').trim().slice(0, 120) || undefined : undefined,
     });
+    if (a.to === 'ready') await ctx.scheduler.runAfter(90_000, internal.automations.readyWaiting, { orderId: order._id });
     await writeAudit(ctx, { restaurantId, actorStaffId: staff._id, action: `order.${a.to}`, target: `KOT ${order.kotNumber}` });
   },
 });

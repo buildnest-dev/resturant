@@ -1,5 +1,6 @@
 import { ConvexError, v } from 'convex/values';
 import type { Id } from './_generated/dataModel';
+import { internal } from './_generated/api';
 import { mutation, query } from './_generated/server';
 import { notFound } from './lib/errors';
 import { limiter } from './lib/limits';
@@ -15,7 +16,8 @@ export const create = mutation({
     if (!label) throw new ConvexError({ code: 'BAD_INPUT', message: 'Say what you need.' });
     const limited = await limiter.limit(ctx, 'requestPerVisit', { key: visitId });
     if (!limited.ok) throw new ConvexError({ code: 'RATE_LIMITED', retryAfterMs: limited.retryAfter });
-    await ctx.db.insert('requests', { restaurantId, tableId, visitId, label, status: 'open', createdAt: Date.now() });
+    const id = await ctx.db.insert('requests', { restaurantId, tableId, visitId, label, status: 'open', createdAt: Date.now() });
+    await ctx.scheduler.runAfter(120_000, internal.automations.requestOpen, { requestId: id });
   },
 });
 

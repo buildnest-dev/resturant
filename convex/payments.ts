@@ -1,4 +1,5 @@
 import { v } from 'convex/values';
+import { internal } from './_generated/api';
 import { mutation } from './_generated/server';
 import { writeAudit } from './lib/audit';
 import { splitShares } from './lib/billing';
@@ -61,6 +62,10 @@ export const record = mutation({
 
     const invoiceNo = await nextInvoice(ctx, restaurantId, bill.fy);
     await ctx.db.patch(bill._id, { status: 'paid', paidAt: Date.now(), invoiceNo });
+    const closeAfter = (await ctx.db.get(restaurantId))?.settings.automations.autoCloseTableSec;
+    if (closeAfter !== null && closeAfter !== undefined) {
+      await ctx.scheduler.runAfter(closeAfter * 1000, internal.automations.autoCloseTable, { tableId: table._id, visitId: table.currentVisitId });
+    }
     await writeAudit(ctx, { restaurantId, actorStaffId: staff._id, action: 'bill.paid', target: `T${table.number}`, detail: invoiceNo });
     return { paid: true as const, invoiceNo, remainingPaise: 0 };
   },

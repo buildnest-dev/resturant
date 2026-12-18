@@ -1,4 +1,5 @@
 import { ConvexError } from 'convex/values';
+import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { badInput, notFound } from './errors';
@@ -106,6 +107,21 @@ export async function createOrder(
     createdAt: now,
   });
   for (const row of priced) await ctx.db.insert('orderItems', { ...row, orderId });
+
+  // Server timers: auto-accept (if on) and the "running late" check. Each re-reads the order when it fires.
+  const restaurant = await ctx.db.get(args.restaurantId);
+  if (restaurant) {
+    const auto = restaurant.settings.automations;
+    if (auto.autoAcceptSec !== null) await ctx.scheduler.runAfter(auto.autoAcceptSec * 1000, internal.automations.autoAccept, { orderId });
+    if (auto.alerts) {
+      let prep = 10;
+      for (const row of priced) {
+        const item = await ctx.db.get(row.menuItemId);
+        if (item) prep = Math.max(prep, item.prepMinutes);
+      }
+      await ctx.scheduler.runAfter(prep * auto.lateAfterPrepFactor * 60_000, internal.automations.lateCheck, { orderId });
+    }
+  }
   if (args.table.status === 'free' || args.table.status === 'seated') await ctx.db.patch(args.table._id, { status: 'ordering' });
   return { orderId, kotNumber, subtotalPaise: subtotal };
 }

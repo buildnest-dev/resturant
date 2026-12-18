@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 import type { Doc } from './_generated/dataModel';
+import { internal } from './_generated/api';
 import { mutation, query } from './_generated/server';
 import { writeAudit } from './lib/audit';
 import { computeBill } from './lib/billing';
@@ -54,6 +55,8 @@ export const request = mutation({
     if (bill.subtotalPaise === 0) throw badInput('Order something first.');
     if (bill.status === 'open') {
       await ctx.db.patch(bill._id, { status: 'requested' });
+      const wait = restaurant.settings.automations.autoApproveBillSec;
+      if (wait !== null) await ctx.scheduler.runAfter(wait * 1000, internal.automations.autoApproveBill, { billId: bill._id });
       const table = await ctx.db.get(tableId);
       if (table && table.status !== 'paying') await ctx.db.patch(tableId, { status: 'bill_requested' });
     }
