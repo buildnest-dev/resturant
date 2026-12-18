@@ -56,6 +56,34 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       },
     }),
 
+    // ZAQSA team first-time password from the invite link: { email, code, password }
+    ConvexCredentials({
+      id: 'team-setup',
+      authorize: async (credentials, ctx) => {
+        const email = str(credentials.email).trim().toLowerCase();
+        const password = str(credentials.password);
+        const problem = passwordProblem(password);
+        if (problem) throw new ConvexError(problem);
+        const invite = await ctx.runMutation(internal.platformAuth.checkTeamInvite, { email, code: str(credentials.code) });
+        if (!invite) throw new ConvexError('That invite did not work. Ask for a new one.');
+        const existing = await retrieveAccount(ctx, { provider: 'password', account: { id: email } }).catch(() => null);
+        let userId;
+        if (existing) {
+          await modifyAccountCredentials(ctx, { provider: 'password', account: { id: email, secret: password } });
+          userId = existing.user._id;
+        } else {
+          const created = await createAccount(ctx, {
+            provider: 'password',
+            account: { id: email, secret: password },
+            profile: { email, name: invite.name },
+          });
+          userId = created.user._id;
+        }
+        await ctx.runMutation(internal.platformAuth.finishTeamSetup, { memberId: invite.memberId, userId });
+        return { userId };
+      },
+    }),
+
     // Owner first-time password from the invite link: { slug, email, code, password }
     ConvexCredentials({
       id: 'owner-setup',

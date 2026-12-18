@@ -41,6 +41,7 @@ export default defineSchema({
     plan: v.string(),
     periodEnd: v.optional(v.number()),
     graceDays: v.number(),
+    goLiveAt: v.optional(v.number()),
     gstin: v.optional(v.string()),
     legalName: v.optional(v.string()),
     address: v.string(),
@@ -75,6 +76,18 @@ export default defineSchema({
     platformRole: v.string(),
     active: v.boolean(),
   }).index('by_email', ['email']),
+
+  // Team sign-in: invite (code by e-mail), then an approval per session (plan 7.7).
+  teamInvites: defineTable({
+    email: v.string(),
+    codeHash: v.string(),
+    expiresAt: v.number(),
+  }).index('by_email', ['email']),
+  teamApprovals: defineTable({
+    userId: v.id('users'),
+    sessionId: v.id('authSessions'),
+    approvedAt: v.number(),
+  }).index('by_session', ['sessionId']),
 
   // Demo-request form: business contact only, never a restaurant guest.
   leads: defineTable({

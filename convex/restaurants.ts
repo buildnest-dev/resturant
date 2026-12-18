@@ -3,6 +3,7 @@ import { mutation, query } from './_generated/server';
 import { writeAudit } from './lib/audit';
 import { badInput } from './lib/errors';
 import { normalizeSlug } from './lib/pins';
+import { setupChecklist } from './lib/provision';
 import { requireStaff } from './lib/tenant';
 
 /** Public: name and open status only. */
@@ -121,5 +122,27 @@ export const updateProfile = mutation({
       upiPayeeName: text(a.upiPayeeName, 50) || undefined,
     });
     await writeAudit(ctx, { restaurantId, actorStaffId: staff._id, action: 'profile.updated', target: restaurant.slug });
+  },
+});
+
+/** Owner and manager: what is still missing before this restaurant can open to guests. */
+export const checklist = query({
+  args: { hostSlug: v.string() },
+  handler: async (ctx, a) => {
+    const { restaurant, restaurantId } = await requireStaff(ctx, ['owner', 'manager'], a.hostSlug);
+    return { status: restaurant.status, items: await setupChecklist(ctx, restaurantId) };
+  },
+});
+
+/** Owner presses "Open for guests" once every item is done. */
+export const goLive = mutation({
+  args: { hostSlug: v.string() },
+  handler: async (ctx, a) => {
+    const { staff, restaurant, restaurantId } = await requireStaff(ctx, ['owner'], a.hostSlug);
+    if (restaurant.status === 'live') return;
+    const missing = (await setupChecklist(ctx, restaurantId)).filter((i) => !i.done).map((i) => i.label);
+    if (missing.length) throw badInput(`Not ready yet: ${missing.join(', ')}.`);
+    await ctx.db.patch(restaurantId, { status: 'live', goLiveAt: restaurant.goLiveAt ?? Date.now() });
+    await writeAudit(ctx, { restaurantId, actorStaffId: staff._id, action: 'restaurant.live', target: restaurant.slug });
   },
 });
