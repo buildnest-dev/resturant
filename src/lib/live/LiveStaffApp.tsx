@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { api } from '../../../convex/_generated/api';
+import { friendlyError } from './config';
 import { LiveRestaurantProvider } from './LiveRestaurantProvider';
 import type { RoleView } from '../store';
 import { CashierScreen, ChefScreen, ManagerScreen, StaffScreen } from '../../screens/RoleScreens';
@@ -97,6 +98,9 @@ function SignIn({ slug }: { slug: string }) {
         <p className="text-sm text-[#f5eedc]/70 mt-5">
           First time? <a className="text-[#e9b938] underline" href="/setup-pin">Choose your PIN</a>
         </p>
+        <p className="text-sm text-[#f5eedc]/70 mt-2">
+          Restaurant owner? <a className="text-[#e9b938] underline" href="/owner-sign-in">Sign in with e-mail</a>
+        </p>
       </form>
     </Frame>
   );
@@ -146,6 +150,81 @@ function SetupPin({ slug }: { slug: string }) {
   );
 }
 
+function OwnerSignIn({ slug }: { slug: string }) {
+  const { signIn } = useAuthActions();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn('password', { flow: 'signIn', email: email.trim().toLowerCase(), password });
+    } catch {
+      setError('Wrong e-mail or password.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  void slug;
+  return (
+    <Frame title="Owner sign-in" hint="Use the e-mail and password you chose from your invite.">
+      <form onSubmit={submit}>
+        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">E-mail</span>
+          <input className={`${field} mt-1`} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">Password</span>
+          <input className={`${field} mt-1`} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        {error && <p role="alert" className="text-sm text-[#ffb4a8] mb-4">{error}</p>}
+        <button className={primary} disabled={busy || !email || !password}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <p className="text-sm mt-5"><a className="text-[#e9b938] underline" href="/sign-in">Staff sign-in with Staff ID</a></p>
+      </form>
+    </Frame>
+  );
+}
+
+function SetupOwner({ slug }: { slug: string }) {
+  const { signIn } = useAuthActions();
+  const params = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
+  const [email, setEmail] = useState(params.get('email') ?? '');
+  const [code, setCode] = useState(params.get('code') ?? '');
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password !== again) return setError('The two passwords are different.');
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn('owner-setup', { slug, email, code, password });
+      window.history.replaceState(null, '', '/');
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Frame title="Choose your password" hint="This sets up your owner account. The invite works once and for 24 hours.">
+      <form onSubmit={submit}>
+        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">E-mail</span>
+          <input className={`${field} mt-1`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">Invite code</span>
+          <input className={`${field} mt-1`} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /></label>
+        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">New password (10 or more characters)</span>
+          <input className={`${field} mt-1`} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">Type it again</span>
+          <input className={`${field} mt-1`} type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></label>
+        {error && <p role="alert" className="text-sm text-[#ffb4a8] mb-4">{error}</p>}
+        <button className={primary} disabled={busy || !email || !code || password.length < 10}>{busy ? 'Saving…' : 'Save password and sign in'}</button>
+      </form>
+    </Frame>
+  );
+}
+
 function Shell({ slug }: { slug: string }) {
   const { signOut } = useAuthActions();
   const me = useQuery(api.staff.me);
@@ -186,7 +265,8 @@ export function LiveStaffApp({ slug }: { slug: string }) {
   const path = typeof window === 'undefined' ? '/' : window.location.pathname;
   if (path === '/setup-pin') return <SetupPin slug={slug} />;
   if (isLoading) return <Frame title="Loading…" />;
-  if (!isAuthenticated) return <SignIn slug={slug} />;
+  if (path === '/setup-owner' && !isAuthenticated) return <SetupOwner slug={slug} />;
+  if (!isAuthenticated) return path === '/owner-sign-in' ? <OwnerSignIn slug={slug} /> : <SignIn slug={slug} />;
   return <Shell slug={slug} />;
 }
 

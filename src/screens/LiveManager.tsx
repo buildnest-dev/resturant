@@ -49,11 +49,36 @@ export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
             </button>
           ))}
         </div>
+        <SetupBanner slug={slug} />
         {tab === 'today' && <TodayPanel slug={slug} />}
         {tab === 'menu' && <MenuPanel slug={slug} />}
         {tab === 'tables' && <TablesPanel slug={slug} />}
         {tab === 'team' && <TeamPanel slug={slug} />}
         {tab === 'settings' && <SettingsPanel slug={slug} />}
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- Setup checklist (until the restaurant is open to guests) ---------------- */
+const SetupBanner: React.FC<{ slug: string }> = ({ slug }) => {
+  const list = useQuery(api.restaurants.checklist, { hostSlug: slug });
+  const goLive = useMutation(api.restaurants.goLive);
+  const n = useNotice();
+  if (!list || list.status === 'live') return null;
+  const ready = list.items.every((i) => i.done);
+  return (
+    <div className={`${card} border-[#e9b938]`} role="region" aria-label="Setup checklist">
+      <h2 className="font-display text-xl font-semibold">Guests cannot order yet</h2>
+      <p className="text-sm text-[#5a6a69]">Finish these steps, then open your restaurant to guests.</p>
+      <ul className="mt-3 space-y-1 text-sm">
+        {list.items.map((i) => (
+          <li key={i.key}>{i.done ? 'Done' : 'To do'}: {i.label}</li>
+        ))}
+      </ul>
+      <div className="mt-3 flex items-center gap-3">
+        <button className={btnPrimary} disabled={!ready} onClick={() => goLive({ hostSlug: slug }).then(() => n.say('Your restaurant is open to guests.')).catch(n.fail)}>Open for guests</button>
+        {n.text && <span role="status" className="text-sm">{n.text}</span>}
       </div>
     </div>
   );
