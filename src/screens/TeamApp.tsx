@@ -96,6 +96,8 @@ function SetupTeam() {
 
 function Approval() {
   const approve = useAction(api.platformAuth.approve);
+  const request = useAction(api.platformAuth.request);
+  const [asked, setAsked] = useState(false);
   const { signOut } = useAuthActions();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -113,9 +115,24 @@ function Approval() {
       setBusy(false);
     }
   };
+  const ask = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await request({ device: navigator.userAgent });
+      if (r.ok) setAsked(true);
+      else setError(r.message ?? 'That did not work.');
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <Frame title="Approval code" hint="Open admin.zaqsa.com, approve this sign-in, then type the code it shows.">
+    <Frame title="Approval code" hint="Ask for approval, have an admin approve it on admin.zaqsa.com, then type the code they give you.">
       <form onSubmit={submit}>
+        <button type="button" className={`${primary} mb-4`} disabled={busy} onClick={() => void ask()}>{asked ? 'Ask again' : 'Ask for approval'}</button>
+        {asked && <p role="status" className="text-sm text-[#17804f] mb-4">Request sent. The code works for 10 minutes after approval.</p>}
         <label className="block mb-4"><span className="text-sm text-[#231a26]">Approval code</span><input className={`${field} mt-1`} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /></label>
         {error && <p role="alert" className="text-sm text-[#c8332b] mb-4">{error}</p>}
         <button className={primary} disabled={busy || !code}>{busy ? 'Checking…' : 'Continue'}</button>

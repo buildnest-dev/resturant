@@ -21,6 +21,7 @@ export const LIMITS = {
   feedbackPerVisit: { rate: 3, period: 15 * MINUTE },
   leadsGlobal: { rate: 30, period: 60 * MINUTE },
   teamApprovePerUser: { rate: 5, period: 15 * MINUTE },
+  teamRequestPerUser: { rate: 5, period: 15 * MINUTE },
   teamSetupPerEmail: { rate: 8, period: 15 * MINUTE },
   resetPerEmail: { rate: 3, period: 15 * MINUTE },
   resetCheckPerEmail: { rate: 8, period: 15 * MINUTE },

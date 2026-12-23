@@ -2,7 +2,7 @@ import { v } from 'convex/values';
 import { getAuthSessionId, getAuthUserId } from '../runtime/auth';
 import { internal } from '../runtime/api';
 import { action, internalMutation, mutation, query } from '../runtime/server';
-import { checkApprovalCode } from './lib/approval';
+import { checkApprovalCode, requestApproval } from './lib/approval';
 import { limiter } from './lib/limits';
 import { hashCode, randomCode } from './lib/secrets';
 import { requireTeam } from './lib/team';
@@ -73,6 +73,16 @@ export const me = query({
   },
 });
 
+export const precheckRequest = internalMutation({
+  args: { userId: v.id('users') },
+  handler: async (ctx, a) => {
+    const member = await ctx.db.query('platformUsers').filter((q) => q.eq(q.field('userId'), a.userId)).first();
+    if (!member || !member.active) return null;
+    const limited = await limiter.limit(ctx, 'teamRequestPerUser', { key: String(a.userId) });
+    return limited.ok ? { email: member.email, name: member.name } : null;
+  },
+});
+
 export const precheckApproval = internalMutation({
   args: { userId: v.id('users') },
   handler: async (ctx, a) => {
@@ -88,6 +98,20 @@ export const recordApproval = internalMutation({
   handler: async (ctx, a) => {
     const existing = await ctx.db.query('teamApprovals').withIndex('by_session', (q) => q.eq('sessionId', a.sessionId)).first();
     if (!existing) await ctx.db.insert('teamApprovals', { userId: a.userId, sessionId: a.sessionId, approvedAt: Date.now() });
+  },
+});
+
+/** Puts this sign-in in front of an admin on admin.zaqsa.com. */
+export const request = action({
+  args: { device: v.string() },
+  handler: async (ctx, a): Promise<{ ok: boolean; message?: string }> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return { ok: false, message: 'Sign in first.' };
+    const who = await ctx.runMutation(internal.platformAuth.precheckRequest, { userId });
+    if (!who) return { ok: false, message: 'That did not work. Wait a few minutes and try again.' };
+    const result = await requestApproval({ ...who, device: a.device });
+    if (result.ok) return { ok: true };
+    return { ok: false, message: result.reason === 'WAIT' ? 'The last request was refused. Try again in 5 minutes.' : 'Approval is not set up on this server.' };
   },
 });
 
