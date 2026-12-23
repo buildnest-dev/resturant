@@ -40,6 +40,7 @@ export const AppContent: React.FC = () => {
     entryNotice,
     setEntryNotice,
     leaveTable,
+    live,
   } = useRestaurant();
 
   const tableCart = carts[activeTable] ?? [];
@@ -65,13 +66,15 @@ export const AppContent: React.FC = () => {
                     <span>{entryNotice}</span>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <button
-                      type="button"
-                      onClick={leaveTable}
-                      className="text-xs font-semibold text-[#e9b938] hover:underline cursor-pointer"
-                    >
-                      Change table
-                    </button>
+                    {!live && (
+                      <button
+                        type="button"
+                        onClick={leaveTable}
+                        className="text-xs font-semibold text-[#e9b938] hover:underline cursor-pointer"
+                      >
+                        Change table
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setEntryNotice(null)}

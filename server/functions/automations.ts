@@ -75,7 +75,7 @@ export const readyWaiting = internalMutation({
     const order = await ctx.db.get(a.orderId);
     if (!order || order.status !== 'ready') return;
     const r = await liveRestaurant(ctx, order.restaurantId);
-    if (r) await raiseAlert(ctx, r, 'ready_waiting', order._id, ['waiter', 'manager', 'owner']);
+    if (r) await raiseAlert(ctx, r, 'ready_waiting', order._id, order.channel === 'dine_in' ? ['waiter', 'manager', 'owner'] : ['cashier', 'manager', 'owner']);
   },
 });
 

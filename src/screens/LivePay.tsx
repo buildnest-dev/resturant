@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Banknote, CreditCard, Smartphone, Users } from 'lucide-react';
+import { ReceiptDialog } from './LiveCashierExtras';
 import { fmt, useRestaurant, type LiveBill, type PayMethod } from '../lib/store';
 
 const METHODS: { id: PayMethod; label: string; icon: React.ReactNode }[] = [
@@ -99,6 +100,7 @@ export const LiveCashierControls: React.FC<{ tableNumber: number }> = ({ tableNu
   const [pin, setPin] = useState('');
   const [needsPin, setNeedsPin] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [printing, setPrinting] = useState(false);
   if (!bill) return null;
 
   const canDiscount = bill.status === 'open' || bill.status === 'requested';
@@ -125,6 +127,10 @@ export const LiveCashierControls: React.FC<{ tableNumber: number }> = ({ tableNu
 
   return (
     <div className="mt-3 space-y-3 text-xs">
+      {bill.id && (bill.status === 'approved' || bill.status === 'paid') && (
+        <button type="button" onClick={() => setPrinting(true)} className="underline font-semibold cursor-pointer">Print receipt</button>
+      )}
+      {printing && bill.id && <ReceiptDialog billId={bill.id} onClose={() => setPrinting(false)} />}
       <dl className="space-y-0.5 text-[#5a6a69]">
         <div className="flex justify-between"><dt>Subtotal</dt><dd className="font-mono-nums">{fmt(bill.subtotal)}</dd></div>
         {bill.discount > 0 && <div className="flex justify-between"><dt>Discount</dt><dd className="font-mono-nums">-{fmt(bill.discount)}</dd></div>}

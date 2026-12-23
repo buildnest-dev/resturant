@@ -100,6 +100,9 @@ function SignIn({ slug }: { slug: string }) {
         <p className="text-sm text-[#f5eedc]/70 mt-2">
           Restaurant owner? <a className="text-[#e9b938] underline" href="/owner-sign-in">Sign in with e-mail</a>
         </p>
+        <p className="text-sm text-[#f5eedc]/70 mt-2">
+          Kitchen screen? <a className="text-[#e9b938] underline" href="/kitchen">Pair it with a code</a>
+        </p>
       </form>
     </Frame>
   );
@@ -224,6 +227,36 @@ function SetupOwner({ slug }: { slug: string }) {
   );
 }
 
+function PairScreen({ slug }: { slug: string }) {
+  const { signIn } = useAuthActions();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn('kitchen-device', { slug, code });
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Frame title="Pair this kitchen screen" hint="Ask your manager for a pairing code (Manager, Team, Kitchen screens). It works for 10 minutes.">
+      <form onSubmit={submit}>
+        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">Pairing code</span>
+          <input className={`${field} mt-1 uppercase tracking-widest`} autoComplete="off" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} /></label>
+        {error && <p role="alert" className="text-sm text-[#ffb4a8] mb-4">{error}</p>}
+        <button className={primary} disabled={busy || code.trim().length < 8}>{busy ? 'Pairing…' : 'Pair screen'}</button>
+        <p className="text-sm mt-5"><a className="text-[#e9b938] underline" href="/sign-in">Staff sign-in with Staff ID</a></p>
+      </form>
+    </Frame>
+  );
+}
+
 function Shell({ slug }: { slug: string }) {
   const { signOut } = useAuthActions();
   const me = useQuery(api.staff.me);
@@ -233,10 +266,10 @@ function Shell({ slug }: { slug: string }) {
     void signOut();
     return <Frame title="Signing out…" />;
   }
-  const screen = SCREEN[me.role] ?? SCREEN.waiter;
+  const screen = me.device ? { view: 'chef' as RoleView, label: 'Kitchen screen' } : (SCREEN[me.role] ?? SCREEN.waiter);
   const Screen = { staff: StaffScreen, chef: ChefScreen, cashier: CashierScreen, manager: ManagerScreen }[screen.view as 'staff'];
   return (
-    <LiveRestaurantProvider mode={{ kind: 'staff', slug, role: screen.view }}>
+    <LiveRestaurantProvider mode={{ kind: 'staff', slug, role: screen.view, device: me.device }}>
       <div className="min-h-screen flex flex-col bg-[#07292a]">
         <header className="bg-[#041d1e] text-[#f5eedc] border-b border-white/10 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -247,7 +280,7 @@ function Shell({ slug }: { slug: string }) {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <AlertBell slug={slug} />
+            {!me.device && <AlertBell slug={slug} />}
             <button type="button" onClick={() => void signOut()} className="text-sm rounded-lg border border-white/20 px-3 py-1.5 hover:bg-white/10 cursor-pointer">
               Sign out
             </button>
@@ -265,6 +298,7 @@ export function LiveStaffApp({ slug }: { slug: string }) {
   if (path === '/setup-pin') return <SetupPin slug={slug} />;
   if (isLoading) return <Frame title="Loading…" />;
   if (path === '/setup-owner' && !isAuthenticated) return <SetupOwner slug={slug} />;
+  if (!isAuthenticated && path === '/kitchen') return <PairScreen slug={slug} />;
   if (!isAuthenticated) return path === '/owner-sign-in' ? <OwnerSignIn slug={slug} /> : <SignIn slug={slug} />;
   return <Shell slug={slug} />;
 }

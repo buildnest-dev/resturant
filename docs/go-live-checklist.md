@@ -38,7 +38,7 @@ Never set `TEAM_DEV_APPROVAL_CODE` in production.
 The person opens `https://team.restaurants.zaqsa.com/setup-team` and chooses a password.
 
 ## 5. Team approval code (admin.zaqsa.com)
-Not wired. Needs the Firebase project used by the approval step and the shape of its `login_requests` documents. Until then team sign-in is blocked in production.
+Not wired (see `team-approval-prompt.md`). Needs the Firebase project used by the approval step and the shape of its `login_requests` documents. Until then team sign-in is blocked in production.
 
 ## 6. Pilot restaurant
 1. Team panel, new restaurant, owner e-mail.

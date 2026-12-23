@@ -4,6 +4,7 @@ import * as auth from '../functions/auth';
 import * as automations from '../functions/automations';
 import * as bills from '../functions/bills';
 import * as chat from '../functions/chat';
+import * as devices from '../functions/devices';
 import * as email from '../functions/email';
 import * as feedback from '../functions/feedback';
 import * as leads from '../functions/leads';
@@ -25,7 +26,7 @@ import * as visits from '../functions/visits';
 import type { Registered } from './server';
 
 const MODULES: Record<string, object> = {
-  alerts, auth, automations, bills, chat, email, feedback, leads, menu, orders, owners, payments, platform,
+  alerts, auth, automations, bills, chat, devices, email, feedback, leads, menu, orders, owners, payments, platform,
   platformAuth, reports, requests, restaurants, seed, staff, staffAuth, tables, vercel, visits,
 };
 

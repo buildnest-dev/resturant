@@ -24,6 +24,7 @@ export const LIMITS = {
   teamSetupPerEmail: { rate: 8, period: 15 * MINUTE },
   resetPerEmail: { rate: 3, period: 15 * MINUTE },
   resetCheckPerEmail: { rate: 8, period: 15 * MINUTE },
+  pairPerRestaurant: { rate: 10, period: 15 * MINUTE },
   ownerSetupPerRestaurant: { rate: 8, period: 15 * MINUTE },
 } as const;
 

@@ -140,11 +140,14 @@ export default defineSchema({
     kind: v.literal('kitchen_display'),
     label: v.string(),
     pairedBy: v.id('staff'),
+    userId: v.optional(v.id('users')), // set when the screen is paired
     pairingCodeHash: v.optional(v.string()),
     pairingExpires: v.optional(v.number()),
     lastSeen: v.optional(v.number()),
     active: v.boolean(),
-  }).index('by_restaurant', ['restaurantId']),
+  })
+    .index('by_restaurant', ['restaurantId'])
+    .index('by_userId', ['userId']),
 
   // ---------- Floor ----------
   tables: defineTable({

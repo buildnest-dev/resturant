@@ -22,6 +22,11 @@ export async function closeVisit(ctx: MutationCtx, table: Doc<'tables'>, visit: 
     throw badInput('The kitchen is still working on this table.');
   }
 
+  // A paid table has its food: an order nobody marked Served must not stay on the screens.
+  for (const o of orders.filter((x) => x.status === 'ready')) {
+    await ctx.db.patch(o._id, { status: 'served', statusTimes: { ...o.statusTimes, served: Date.now() } });
+  }
+
   await ctx.db.patch(visit._id, { closedAt: Date.now(), diners: [] }); // nicknames are wiped on close
   await ctx.db.patch(table._id, { currentVisitId: undefined, status: 'free' });
   const requests = await ctx.db

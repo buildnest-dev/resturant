@@ -54,7 +54,12 @@ export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
         {tab === 'today' && <TodayPanel slug={slug} />}
         {tab === 'menu' && <MenuPanel slug={slug} />}
         {tab === 'tables' && <TablesPanel slug={slug} />}
-        {tab === 'team' && <TeamPanel slug={slug} />}
+        {tab === 'team' && (
+          <>
+            <TeamPanel slug={slug} />
+            <KitchenScreens slug={slug} />
+          </>
+        )}
         {tab === 'settings' && <SettingsPanel slug={slug} />}
       </div>
     </div>
@@ -303,6 +308,37 @@ const TablesPanel: React.FC<{ slug: string }> = ({ slug }) => {
 };
 
 /* ---------------- Team ---------------- */
+const KitchenScreens: React.FC<{ slug: string }> = ({ slug }) => {
+  const screens = useQuery(api.devices.list, { hostSlug: slug });
+  const create = useMutation(api.devices.createPairingCode);
+  const revoke = useMutation(api.devices.revoke);
+  const n = useNotice();
+  const [label, setLabel] = useState('');
+  const [made, setMade] = useState<{ label: string; code: string } | null>(null);
+  return (
+    <div className={`${card} space-y-3 text-sm`}>
+      <div>
+        <h2 className="font-display text-xl font-semibold">Kitchen screens</h2>
+        <p className="text-[#5a6a69]">A tablet on the kitchen wall that shows only the order queue. Open /kitchen on it and type the code.</p>
+      </div>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); n.say(null); create({ hostSlug: slug, label }).then((r) => { setMade(r); setLabel(''); }).catch(n.fail); }}>
+        <label className="flex flex-col gap-1">Screen name<input className={input} required maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
+        <button className={btnPrimary}>Make pairing code</button>
+      </form>
+      {made && <p role="status">Code for {made.label}: <b className="font-mono-nums text-lg tracking-widest">{made.code}</b> (10 minutes, one use)</p>}
+      {n.text && <p role="alert">{n.text}</p>}
+      <ul className="divide-y divide-[#07292a]/10">
+        {screens?.map((s) => (
+          <li key={s.id} className="py-2 flex items-center justify-between gap-3">
+            <span>{s.label} · {s.paired ? 'paired' : 'waiting for the code'}</span>
+            <button type="button" className={btn} aria-label={`Remove ${s.label}`} onClick={() => revoke({ hostSlug: slug, id: s.id }).catch(n.fail)}>Remove</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 const TeamPanel: React.FC<{ slug: string }> = ({ slug }) => {
   const staff = useQuery(api.staff.list, { hostSlug: slug });
   const add = useMutation(api.staff.add);
@@ -336,7 +372,7 @@ const TeamPanel: React.FC<{ slug: string }> = ({ slug }) => {
         {staff.map((s) => (
           <div key={s.id} className={`py-3 flex flex-wrap items-center gap-3 text-sm ${s.active ? '' : 'opacity-50'}`}>
             <span className="font-mono-nums font-bold w-12">{s.staffId}</span>
-            <span className="flex-1 min-w-[8rem]">{s.name} <span className="text-[#5a6a69]">· {s.role}{!s.active ? ' · inactive' : s.locked ? ' · locked' : !s.hasPin ? ' · setup pending' : ''}</span></span>
+            <span className="flex-1 min-w-[8rem]">{s.name} <span className="text-[#5a6a69]">· {s.role}{!s.active ? ' · inactive' : s.locked ? ' · locked' : (s.role === 'owner' ? s.setupPending : !s.hasPin) ? ' · setup pending' : ''}</span></span>
             {s.active && s.role !== 'owner' && (
               <div className="flex gap-2">
                 <button className={btn} onClick={() => reset({ hostSlug: slug, id: s.id }).then((r) => setCode(r)).catch(n.fail)}>New setup code</button>

@@ -37,7 +37,11 @@ Convex code is removed.
 
 Left: the steps in `go-live-checklist.md`.
 
-Known, from before the move: an order that was never marked Served stays on the cashier's table card after the table is closed.
+Added after the move (2026-12-23): closing a table marks ready orders as served; delivery orders typed in by the cashier;
+kitchen screen pairing (`/kitchen`, Manager, Team); receipt print and "Paid today"; phone-size fixes.
+Delivery orders are not payments: they show in "Where orders come from" but not in "Sales (paid bills)".
+
+Not built: team approval step (`team-approval-prompt.md`), loyalty (needs a decision), thermal printer support.
 
 Timed jobs run when any request comes in (screens poll), plus once nightly from the Vercel cron.
 If no screen is open, a timer waits until the next request.

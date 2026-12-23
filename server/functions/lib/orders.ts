@@ -80,23 +80,27 @@ export async function createOrder(
   ctx: MutationCtx,
   args: {
     restaurantId: Id<'restaurants'>;
-    table: Doc<'tables'>;
-    visitId: Id<'visits'>;
+    /** Dine-in orders have a table and a visit. Delivery orders have neither. */
+    table?: Doc<'tables'>;
+    visitId?: Id<'visits'>;
+    channel?: Doc<'orders'>['channel'];
+    customerLabel?: string;
     source: 'guest' | 'waiter' | 'cashier';
     placedBy?: Id<'staff'>;
     lines: OrderLineInput[];
     note?: string;
   }
 ) {
-  await assertBillOpen(ctx, args.restaurantId, args.visitId);
+  if (args.visitId) await assertBillOpen(ctx, args.restaurantId, args.visitId);
   const { priced, subtotal } = await priceLines(ctx, args.restaurantId, args.lines);
   const now = Date.now();
   const kotNumber = await nextKot(ctx, args.restaurantId);
   const orderId = await ctx.db.insert('orders', {
     restaurantId: args.restaurantId,
-    tableId: args.table._id,
+    tableId: args.table?._id,
     visitId: args.visitId,
-    channel: 'dine_in',
+    channel: args.channel ?? 'dine_in',
+    customerLabel: args.customerLabel,
     source: args.source,
     placedBy: args.placedBy,
     status: 'received',
@@ -122,7 +126,7 @@ export async function createOrder(
       await ctx.scheduler.runAfter(prep * auto.lateAfterPrepFactor * 60_000, internal.automations.lateCheck, { orderId });
     }
   }
-  if (args.table.status === 'free' || args.table.status === 'seated') await ctx.db.patch(args.table._id, { status: 'ordering' });
+  if (args.table && (args.table.status === 'free' || args.table.status === 'seated')) await ctx.db.patch(args.table._id, { status: 'ordering' });
   return { orderId, kotNumber, subtotalPaise: subtotal };
 }
 

@@ -37,6 +37,7 @@ export const TopNavbar: React.FC = () => {
     signOutCloud,
     openTableByQrInput,
     leaveTable,
+    live,
     resetDemoData,
   } = useRestaurant();
 
@@ -73,7 +74,7 @@ export const TopNavbar: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-40 bg-[#07292a] text-[#f5eedc] border-b border-white/10">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Zone 1: Brand + Hotel & Table */}
           <div className="flex items-center gap-3.5 min-w-0 shrink-0">
             <button
@@ -133,7 +134,7 @@ export const TopNavbar: React.FC = () => {
           ) : roleView === 'guest' ? (
             <nav
               aria-label="Guest navigation"
-              className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar"
+              className="flex flex-1 sm:flex-none items-center justify-between gap-0 sm:gap-2 overflow-x-auto no-scrollbar"
             >
               {guestTabs.map((t) => {
                 const active = guestTab === t.id || (t.id === 'bill' && guestTab === 'thanks');
@@ -142,7 +143,7 @@ export const TopNavbar: React.FC = () => {
                     key={t.id}
                     type="button"
                     onClick={() => setGuestTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`relative inline-flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5 px-2 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? 'bg-[#e9b938] text-[#07292a] font-semibold'
                         : 'text-[#f5eedc]/85 hover:text-white hover:bg-white/10'
@@ -152,7 +153,7 @@ export const TopNavbar: React.FC = () => {
                     <span>{t.label}</span>
                     {typeof t.badge === 'number' && t.badge > 0 && (
                       <span
-                        className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono-nums font-bold ${
+                        className={`absolute top-0 right-0 sm:static sm:ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono-nums font-bold ${
                           active
                             ? 'bg-[#07292a] text-[#e9b938]'
                             : 'bg-[#e9b938] text-[#07292a]'
@@ -198,7 +199,7 @@ export const TopNavbar: React.FC = () => {
 
           {/* Zone 3: Customer Change Table OR Staff Switcher */}
           <div className="flex items-center gap-2 shrink-0">
-            {roleView === 'guest' && (
+            {roleView === 'guest' && !live && (
               <button
                 type="button"
                 onClick={leaveTable}

@@ -6,7 +6,7 @@ import { writeAudit } from './lib/audit';
 import { badInput, forbidden, notFound } from './lib/errors';
 import { ROLE_LETTER } from './lib/pins';
 import { hashCode, randomCode } from './lib/secrets';
-import { requireStaff } from './lib/tenant';
+import { findDevice, requireStaff } from './lib/tenant';
 
 const DAY = 86_400_000;
 const roleV = v.union(v.literal('manager'), v.literal('cashier'), v.literal('kitchen'), v.literal('waiter'));
@@ -17,6 +17,17 @@ export const me = query({
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
+    const paired = await findDevice(ctx);
+    if (paired) {
+      return {
+        staffId: '',
+        name: paired.device.label,
+        role: 'kitchen' as const,
+        device: true,
+        restaurantSlug: paired.restaurant.slug,
+        restaurantName: paired.restaurant.name,
+      };
+    }
     const staff = await ctx.db
       .query('staff')
       .withIndex('by_userId', (q) => q.eq('userId', userId))
@@ -28,6 +39,7 @@ export const me = query({
       staffId: staff.staffId,
       name: staff.name,
       role: staff.role,
+      device: false,
       restaurantSlug: restaurant.slug,
       restaurantName: restaurant.name,
     };

@@ -21,10 +21,10 @@ export const mine = query({
       if (!al.roles.includes(staff.role) || al.dismissedBy?.includes(staff._id)) continue;
       let text = 'Needs attention';
       if (al.kind === 'late_order' || al.kind === 'ready_waiting') {
-        const order = await ctx.db.get(al.targetId as never) as { kotNumber: number; tableId?: never } | null;
+        const order = await ctx.db.get(al.targetId as never) as { kotNumber: number; tableId?: never; customerLabel?: string } | null;
         const table = order?.tableId ? ((await ctx.db.get(order.tableId)) as { number: number } | null) : null;
-        const where = table ? `Table ${table.number}` : 'a table';
-        text = al.kind === 'late_order' ? `Order #${order?.kotNumber ?? ''} for ${where} is running late` : `Order #${order?.kotNumber ?? ''} for ${where} is ready and waiting to be served`;
+        const where = table ? `Table ${table.number}` : (order?.customerLabel ?? 'a table');
+        text = al.kind === 'late_order' ? `Order #${order?.kotNumber ?? ''} for ${where} is running late` : `Order #${order?.kotNumber ?? ''} for ${where} is ready and waiting ${order?.customerLabel ? 'for pickup' : 'to be served'}`;
       } else if (al.kind === 'request_open') {
         const req = await ctx.db.get(al.targetId as never) as { label: string; tableId: never } | null;
         const table = req ? ((await ctx.db.get(req.tableId)) as { number: number } | null) : null;

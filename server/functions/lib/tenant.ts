@@ -48,6 +48,34 @@ export async function requireStaff(ctx: Ctx, roles: readonly StaffRole[], hostSl
   return { staff, restaurant, restaurantId: restaurant._id };
 }
 
+/** A paired kitchen screen stays signed in this long (plan section 5). */
+export const DEVICE_SESSION_MS = 30 * 24 * HOUR;
+
+/** The paired kitchen screen behind this session, or null. Never throws. */
+export async function findDevice(ctx: Ctx) {
+  const userId = await getAuthUserId(ctx);
+  const sessionId = await getAuthSessionId(ctx);
+  if (!userId || !sessionId) return null;
+  const device = await ctx.db
+    .query('devices')
+    .withIndex('by_userId', (q) => q.eq('userId', userId))
+    .first();
+  if (!device || !device.active) return null;
+  const session = await ctx.db.get(sessionId);
+  if (!session || Date.now() - session._creationTime > DEVICE_SESSION_MS) return null;
+  const restaurant = await ctx.db.get(device.restaurantId);
+  if (!restaurant || restaurant.status === 'suspended') return null;
+  return { device, restaurant, restaurantId: restaurant._id };
+}
+
+/** For the kitchen queue only: a staff member with one of these roles, or a paired kitchen screen. */
+export async function requireKitchen(ctx: Ctx, roles: readonly StaffRole[], hostSlug: string) {
+  const found = await findDevice(ctx);
+  if (!found) return { ...(await requireStaff(ctx, roles, hostSlug)), device: undefined };
+  if (found.restaurant.slug !== hostSlug.trim().toLowerCase()) throw notSignedIn();
+  return { staff: undefined, ...found };
+}
+
 export interface GuestContext {
   restaurantId: Id<'restaurants'>;
   tableId: Id<'tables'>;

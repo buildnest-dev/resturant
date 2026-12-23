@@ -37,7 +37,7 @@ export const TABLES = {
     unique: [['restaurantId', 'staffId']],
   },
   staffCredentials: { indexes: { by_staff: ['staffDocId'] }, unique: [['staffDocId']] },
-  devices: { indexes: { by_restaurant: ['restaurantId'] } },
+  devices: { indexes: { by_restaurant: ['restaurantId'], by_userId: ['userId'] } },
 
   // Floor
   tables: { indexes: { by_restaurant_number: ['restaurantId', 'number'], by_qrToken: ['qrToken'] }, unique: [['qrToken']] },

@@ -42,6 +42,7 @@ const PROVIDERS = {
   password: 'auth:password',
   'team-setup': 'auth:teamSetup',
   'owner-setup': 'auth:ownerSetup',
+  'kitchen-device': 'auth:kitchenDevice',
 } as const;
 
 export function useAuthActions() {

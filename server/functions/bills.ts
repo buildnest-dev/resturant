@@ -1,4 +1,5 @@
 import { v } from 'convex/values';
+import { istDayStartOf } from './lib/reports';
 import type { Doc } from '../types';
 import { internal } from '../runtime/api';
 import { mutation, query } from '../runtime/server';
@@ -140,6 +141,26 @@ export const applyDiscount = mutation({
       overrideBy,
     });
     return { ok: true as const };
+  },
+});
+
+/** Bills paid today, newest first, so a receipt can still be printed after the table is closed. */
+export const paidToday = query({
+  args: { hostSlug: v.string() },
+  handler: async (ctx, a) => {
+    const { restaurantId } = await requireStaff(ctx, CASH_ROLES, a.hostSlug);
+    const rows = await ctx.db
+      .query('bills')
+      .withIndex('by_restaurant_paid', (q) => q.eq('restaurantId', restaurantId).gte('paidAt', istDayStartOf(Date.now())))
+      .order('desc')
+      .take(30);
+    return await Promise.all(
+      rows.map(async (b) => {
+        const visit = b.visitId ? await ctx.db.get(b.visitId) : null;
+        const table = visit ? await ctx.db.get(visit.tableId) : null;
+        return { id: b._id, invoiceNo: b.invoiceNo, tableNumber: table?.number, totalPaise: b.totalPaise, paidAt: b.paidAt };
+      })
+    );
   },
 });
 

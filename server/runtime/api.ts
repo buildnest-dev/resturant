@@ -9,6 +9,7 @@ import type * as auth from '../functions/auth';
 import type * as automations from '../functions/automations';
 import type * as bills from '../functions/bills';
 import type * as chat from '../functions/chat';
+import type * as devices from '../functions/devices';
 import type * as email from '../functions/email';
 import type * as feedback from '../functions/feedback';
 import type * as leads from '../functions/leads';
@@ -34,6 +35,7 @@ type All = ApiFromModules<{
   automations: typeof automations;
   bills: typeof bills;
   chat: typeof chat;
+  devices: typeof devices;
   email: typeof email;
   feedback: typeof feedback;
   leads: typeof leads;

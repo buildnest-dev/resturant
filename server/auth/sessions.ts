@@ -5,9 +5,9 @@ import type { Db } from '../db/context.ts';
 /** One shift. Shorter per-role limits are enforced where the staff record is read. */
 export const SESSION_MS = 14 * 3_600_000;
 
-export async function createSession(db: Db, userId: string): Promise<string> {
+export async function createSession(db: Db, userId: string, lastsMs = SESSION_MS): Promise<string> {
   const token = randomToken(43);
-  await db.insert('authSessions', { userId, tokenHash: await sha256Hex(token), expiresAt: Date.now() + SESSION_MS });
+  await db.insert('authSessions', { userId, tokenHash: await sha256Hex(token), expiresAt: Date.now() + lastsMs });
   return token;
 }
 

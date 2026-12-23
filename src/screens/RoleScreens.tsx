@@ -1,4 +1,5 @@
 import { LiveCashierControls } from './LivePay';
+import { DeliveryEntry, PaidToday } from './LiveCashierExtras';
 import { LiveManagerScreen } from './LiveManager';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
@@ -550,6 +551,7 @@ export const ChefScreen: React.FC = () => {
     setSoundEnabled,
     setOrderStatus,
     toggleSoldOut,
+    kitchenScreen,
   } = useRestaurant();
 
   const knownIdsRef = useRef<Set<string> | null>(null);
@@ -645,7 +647,7 @@ export const ChefScreen: React.FC = () => {
                       <div className="flex items-center justify-between pb-3 border-b border-[#07292a]/10">
                         <div>
                           <span className="font-display text-lg font-bold text-[#07292a]">
-                            Table {ticket.tableNumber}
+                            {ticket.label ?? `Table ${ticket.tableNumber}`}
                           </span>
                           <span className="ml-2 font-mono-nums text-xs text-[#5a6a69]">
                             {ticket.kotNumber ? `#${ticket.kotNumber}` : ticket.id}
@@ -724,7 +726,7 @@ export const ChefScreen: React.FC = () => {
         </div>
 
         {/* Stock & Sold Out Toggles */}
-        <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
+        {!kitchenScreen && <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
           <h2 className="font-display text-xl font-semibold">Stock &amp; Sold out</h2>
           <p className="text-xs text-[#5a6a69] mt-1">
             Changes sync immediately to the guest menu book
@@ -750,7 +752,7 @@ export const ChefScreen: React.FC = () => {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -834,11 +836,13 @@ export const CashierScreen: React.FC = () => {
         </div>
 
         {/* Separate Delivery Orders (never mixed into table bills) */}
+        <div className="space-y-4">
         <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
           <h2 className="font-display text-xl font-semibold">Delivery orders</h2>
           <p className="text-xs text-[#5a6a69] mt-1">
             Tracked separately from dine-in table bills
           </p>
+          {live && <DeliveryEntry />}
           <div className="mt-4 space-y-3">
             {platformOrders.map((po) => (
               <div
@@ -847,11 +851,11 @@ export const CashierScreen: React.FC = () => {
               >
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span>
-                    {po.platform} · {po.id}
+                    {live ? po.customerName : `${po.platform} · ${po.id}`}
                   </span>
                   <span className="font-mono-nums">{fmt(orderTotal(po.items))}</span>
                 </div>
-                <p className="text-sm font-medium mt-1">{po.customerName}</p>
+                {!live && <p className="text-sm font-medium mt-1">{po.customerName}</p>}
                 <p className="text-xs text-[#5a6a69] mt-0.5">
                   {po.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
                 </p>
@@ -859,7 +863,7 @@ export const CashierScreen: React.FC = () => {
                   <span className="text-xs capitalize font-semibold text-[#07292a]">
                     {po.status}
                   </span>
-                  {po.status !== 'served' && (
+                  {(live ? po.status === 'ready' : po.status !== 'served') && (
                     <button
                       type="button"
                       onClick={() => setPlatformOrderStatus(po.id, 'served')}
@@ -872,6 +876,8 @@ export const CashierScreen: React.FC = () => {
               </div>
             ))}
           </div>
+        </div>
+        {live && <PaidToday />}
         </div>
       </div>
     </div>

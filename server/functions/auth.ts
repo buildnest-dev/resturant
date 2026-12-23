@@ -13,6 +13,7 @@ import { mutation } from '../runtime/server';
 import { escapeHtml } from './lib/brevo';
 import { passwordProblem } from './lib/pins';
 import { hashCode, randomCode } from './lib/secrets';
+import { DEVICE_SESSION_MS } from './lib/tenant';
 
 const RESET_MS = 15 * 60_000;
 const SIGN_IN_FAILED = 'Wrong Staff ID, PIN or address.';
@@ -41,6 +42,16 @@ export const password = mutation({
   handler: async (ctx, a): Promise<Reply> => {
     const result = await signInWithPassword(raw(ctx).db, raw(ctx).sql, a);
     return result.ok ? result : { ok: false as const, message: 'Wrong e-mail or password.' };
+  },
+});
+
+/** Pairs a kitchen screen with the code a manager made. The code works once, for 10 minutes. */
+export const kitchenDevice = mutation({
+  args: { slug: v.string(), code: v.string() },
+  handler: async (ctx, a): Promise<Reply> => {
+    const userId = await ctx.runMutation(internal.devices.claim, a);
+    if (!userId) return { ok: false as const, message: 'That code did not work. Ask your manager for a new one.' };
+    return { ok: true as const, token: await createSession(raw(ctx).db, userId, DEVICE_SESSION_MS) };
   },
 });
 
