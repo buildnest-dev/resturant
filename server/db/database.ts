@@ -18,8 +18,10 @@ type Mode = 'write' | 'read';
 type Transaction = <T>(mode: Mode, fn: (sql: Sql) => Promise<T>) => Promise<T>;
 
 const MAX_ATTEMPTS = 15;
-/** serialization_failure, deadlock_detected, unique_violation (two requests created the same counter). */
-const RETRY_CODES = new Set(['40001', '40P01', '23505']);
+/** A duplicate can be two requests creating the same counter once; a real duplicate must fail fast. */
+const DUPLICATE_ATTEMPTS = 3;
+/** Attempts allowed for serialization_failure, deadlock_detected and unique_violation. */
+const RETRY: Record<string, number> = { '40001': MAX_ATTEMPTS, '40P01': MAX_ATTEMPTS, '23505': DUPLICATE_ATTEMPTS };
 const BEGIN: Record<Mode, string> = {
   write: 'begin isolation level serializable',
   read: 'begin isolation level repeatable read read only',
@@ -47,7 +49,7 @@ function makeDatabase(transaction: Transaction): Database {
         });
       } catch (error) {
         const code = (error as { code?: string })?.code ?? '';
-        if (mode !== 'write' || attempt >= MAX_ATTEMPTS || !RETRY_CODES.has(code)) throw error;
+        if (mode !== 'write' || attempt >= (RETRY[code] ?? 0)) throw error;
         // Random, growing wait, so requests that collided do not collide again.
         await new Promise((r) => setTimeout(r, Math.random() * Math.min(1000, 20 * 2 ** attempt)));
       }
