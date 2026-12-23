@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useMutation } from 'convex/react';
-import { api } from '../../../convex/_generated/api';
+import { useMutation } from '../api/react';
+import { api } from '../../../server/runtime/api';
 import { LiveRestaurantProvider } from './LiveRestaurantProvider';
 import { friendlyError } from './config';
 import { AppContent } from '../../App';
@@ -12,10 +12,10 @@ const QR_PATH = /^\/t\/([A-Za-z0-9_-]{16,64})\/?$/;
 
 function Message({ title, body }: { title: string; body: string }) {
   return (
-    <div className="min-h-screen bg-[#07292a] text-[#f5eedc] flex items-center justify-center px-6">
+    <div className="min-h-screen bg-white text-[#231a26] flex items-center justify-center px-6">
       <div className="max-w-sm text-center">
         <h1 className="font-display text-3xl mb-3">{title}</h1>
-        <p className="text-[#f5eedc]/75 text-sm leading-relaxed">{body}</p>
+        <p className="text-[#75697a] text-sm leading-relaxed">{body}</p>
       </div>
     </div>
   );

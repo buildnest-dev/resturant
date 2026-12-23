@@ -8,9 +8,9 @@
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { useMutation, useQuery } from 'convex/react';
-import { api } from '../../../convex/_generated/api';
-import type { Id } from '../../../convex/_generated/dataModel';
+import { useMutation, useQuery } from '../api/react';
+import { api } from '../../../server/runtime/api';
+import type { Id } from '../../../server/types';
 import {
   RestaurantContext,
   type AddToCartOptions,
@@ -24,6 +24,7 @@ import {
   type Order,
   type OrderItem,
   type OrderStatus,
+  type PlatformOrder,
   type RestaurantContextValue,
   type RoleView,
   type TableState,
@@ -31,17 +32,18 @@ import {
 import { friendlyError } from './config';
 import { ClosedScreen } from './ClosedScreen';
 
-type Mode = { kind: 'guest'; slug: string; visitToken: string; onNewVisit: () => void } | { kind: 'staff'; slug: string; role: RoleView };
+type Mode = { kind: 'guest'; slug: string; visitToken: string; onNewVisit: () => void } | { kind: 'staff'; slug: string; role: RoleView; device?: boolean };
 
 const rupees = (paise: number) => paise / 100;
 const noop = () => {};
 
 interface WireItem { menuItemId: string; name: string; pricePaise: number; quantity: number; veg: boolean; customization?: string; note?: string; addedBy?: string }
-interface WireOrder { id: string; kotNumber: number; tableNumber?: number; status: OrderStatus; createdAt: number; note?: string; source: 'guest' | 'staff'; items: WireItem[] }
+interface WireOrder { id: string; kotNumber: number; tableNumber?: number; status: OrderStatus; createdAt: number; note?: string; source: 'guest' | 'staff'; label?: string; channel?: string; items: WireItem[] }
 
 function toOrder(o: WireOrder, fallbackTable: number): Order {
   return {
     id: o.id,
+    label: o.label,
     kotNumber: o.kotNumber,
     tableNumber: o.tableNumber ?? fallbackTable,
     status: o.status,
@@ -58,12 +60,13 @@ function toOrder(o: WireOrder, fallbackTable: number): Order {
 export function LiveRestaurantProvider({ mode, children }: { mode: Mode; children: React.ReactNode }) {
   const isGuest = mode.kind === 'guest';
   const slug = mode.slug;
+  const device = mode.kind === 'staff' && Boolean(mode.device); // a paired kitchen screen
 
   // ---- live reads (guest: its own table only; staff: what the role may see) ----
   const guestView = useQuery(api.visits.guestView, isGuest ? { hostSlug: slug, visitToken: mode.visitToken } : 'skip');
-  const guestMenu = useQuery(api.menu.list, isGuest ? { slug } : 'skip');
-  const staffMenu = useQuery(api.menu.listAll, !isGuest ? { hostSlug: slug } : 'skip');
-  const floor = useQuery(api.tables.floor, !isGuest ? { hostSlug: slug } : 'skip');
+  const guestMenu = useQuery(api.menu.list, isGuest || device ? { slug } : 'skip');
+  const staffMenu = useQuery(api.menu.listAll, !isGuest && !device ? { hostSlug: slug } : 'skip');
+  const floor = useQuery(api.tables.floor, !isGuest && !device ? { hostSlug: slug } : 'skip');
   const staffRole = !isGuest ? mode.role : undefined;
   const sees = (roles: RoleView[]) => !isGuest && roles.includes(mode.role);
   const liveOrders = useQuery(api.orders.live, sees(['staff', 'cashier', 'manager']) ? { hostSlug: slug } : 'skip');
@@ -71,6 +74,8 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
   const staffRequests = useQuery(api.requests.list, sees(['staff', 'cashier', 'manager']) ? { hostSlug: slug } : 'skip');
   const staffBills = useQuery(api.bills.active, sees(['staff', 'cashier', 'manager']) ? { hostSlug: slug } : 'skip');
   const staffChat = useQuery(api.chat.threads, sees(['staff', 'cashier', 'manager']) ? { hostSlug: slug } : 'skip');
+
+  const deliveries = useQuery(api.orders.delivery, sees(['cashier']) ? { hostSlug: slug } : 'skip');
 
   // ---- writes ----
   const placeGuest = useMutation(api.orders.placeGuest);
@@ -109,7 +114,7 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
 
   // ---- bills, rupees for the screens ----
   const toLive = (b: NonNullable<typeof openView>['bill'], upi?: { id?: string; name?: string }): LiveBill => ({
-    status: b.status, invoiceNo: b.invoiceNo, subtotal: rupees(b.subtotalPaise), discount: rupees(b.discountPaise),
+    id: (b as { id?: string | null }).id ?? undefined, status: b.status, invoiceNo: b.invoiceNo, subtotal: rupees(b.subtotalPaise), discount: rupees(b.discountPaise),
     serviceCharge: rupees(b.serviceChargePaise), gst: rupees(b.cgstPaise + b.sgstPaise), roundOff: rupees(b.roundOffPaise),
     total: rupees(b.totalPaise), splitCount: b.splitCount, shares: b.sharesPaise.map(rupees), paidShares: b.paidShares,
     remaining: rupees(b.remainingPaise), upiId: upi?.id, upiPayeeName: upi?.name,
@@ -127,13 +132,13 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
   };
 
   const menu = useMemo<MenuItem[]>(() => {
-    const wire = (isGuest ? guestMenu : staffMenu) ?? [];
+    const wire = (isGuest || device ? guestMenu : staffMenu) ?? [];
     return wire.map((i) => ({
       id: i.id, name: i.name, category: i.category as MenuItem['category'], price: rupees(i.pricePaise),
       description: i.description, veg: i.veg, allergens: i.allergens as MenuItem['allergens'],
       image: i.image, soldOut: i.soldOut, bestseller: i.bestseller, prepMinutes: i.prepMinutes,
     }));
-  }, [isGuest, guestMenu, staffMenu]);
+  }, [isGuest, device, guestMenu, staffMenu]);
 
   const tables = useMemo<TableState[]>(() => {
     if (isGuest) {
@@ -157,6 +162,18 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
     for (const o of [...(liveOrders ?? []), ...(kitchen ?? [])]) merged.set(o.id, toOrder(o as WireOrder, 0));
     return [...merged.values()].sort((a, b) => a.createdAt - b.createdAt);
   }, [isGuest, openView, liveOrders, kitchen, activeTable]);
+
+  const platformOrders = useMemo<PlatformOrder[]>(
+    () => (deliveries ?? []).map((o) => ({
+      id: o.id,
+      platform: o.channel === 'zomato' ? 'Zomato' : o.channel === 'swiggy' ? 'Swiggy' : 'Direct',
+      customerName: o.label ?? '',
+      items: toOrder(o as WireOrder, 0).items,
+      status: o.status,
+      createdAt: o.createdAt,
+    })),
+    [deliveries]
+  );
 
   const requests = useMemo<GuestRequest[]>(() => {
     if (isGuest) return (openView?.requests ?? []).map((r) => ({ id: r.id, tableNumber: activeTable, label: r.label, status: r.status, createdAt: r.createdAt }));
@@ -320,14 +337,14 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
   const value = useMemo<RestaurantContextValue>(() => ({
     restaurantName: openView?.restaurantName ?? '',
     activeTable, setActiveTable: noop, roleView, setRoleView, guestTab, setGuestTab,
-    menu, tables, carts, orders, platformOrders: [], requests, tableRequests: [], activeAllocationRequestId: null,
+    menu, tables, carts, orders, platformOrders, requests, tableRequests: [], activeAllocationRequestId: null,
     entryNotice, setEntryNotice, messages, feedbacks: [], loyaltyMembers: [], gstRate, setGstRate: noop,
     soundEnabled, setSoundEnabled, user: null, authReady: true, cloudConnected: true,
     signInCloud: async () => {}, signOutCloud: async () => {},
-    addToCart, updateCartQty, updateCartItemNote, clearCart, placeOrder, setOrderStatus, setPlatformOrderStatus: noop,
+    addToCart, updateCartQty, updateCartItemNote, clearCart, placeOrder, setOrderStatus, setPlatformOrderStatus: setOrderStatus,
     toggleSoldOut, addMenuItem: later, addRequest, resolveRequest, sendMessage,
     requestBill, approveBill, setSplitCount, payShare: noop, markTablePaid: noop, closeAndResetTable: closeTable,
-    live: true, liveSlug: slug, liveBillFor: (n: number) => bills.get(n)?.live ?? null, recordPayment, applyDiscount, submitLiveFeedback,
+    live: true, liveSlug: slug, kitchenScreen: device, liveBillFor: (n: number) => bills.get(n)?.live ?? null, recordPayment, applyDiscount, submitLiveFeedback,
     rotateQrToken: later,
     allocateBestTable: () => ({ ok: false, reason: 'Ask a waiter to seat you.' }),
     seatTable, joinSeatedTable: noop,
@@ -340,18 +357,18 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
     saveFeedback: noop,
     joinLoyalty: () => ({ id: '', phone: '', name: '', points: 0, visits: 0, favorites: [], updatedAt: 0 }),
     tableBill,
-  }), [openView, bills, requestBill, approveBill, setSplitCount, closeTable, recordPayment, applyDiscount, submitLiveFeedback, activeTable, roleView, guestTab, menu, tables, carts, orders, requests, entryNotice, messages, gstRate,
+  }), [platformOrders, device, openView, bills, requestBill, approveBill, setSplitCount, closeTable, recordPayment, applyDiscount, submitLiveFeedback, activeTable, roleView, guestTab, menu, tables, carts, orders, requests, entryNotice, messages, gstRate,
     soundEnabled, addToCart, updateCartQty, updateCartItemNote, clearCart, placeOrder, setOrderStatus, toggleSoldOut, later,
     addRequest, resolveRequest, sendMessage, seatTable, isGuest, toggleGroupMode, addDinerToTable, setActiveDiner, tableBill]);
 
   // Screens assume the table list and menu exist, so wait until both have arrived.
-  const ready = isGuest ? guestView !== undefined && guestMenu !== undefined : floor !== undefined && staffMenu !== undefined;
+  const ready = isGuest ? guestView !== undefined && guestMenu !== undefined : device ? guestMenu !== undefined : floor !== undefined && staffMenu !== undefined;
   if (isGuest && guestView?.closed) {
     return <ClosedScreen restaurantName={guestView.restaurantName} feedbackGiven={guestView.feedbackGiven} onSubmit={(r, c) => feedbackM({ hostSlug: slug, visitToken: mode.visitToken, rating: r, comment: c }).catch(fail)} onNewVisit={mode.onNewVisit} />;
   }
   if (!ready) {
     return (
-      <div className="min-h-screen bg-[#07292a] text-[#f5eedc] flex items-center justify-center">
+      <div className="min-h-screen bg-white text-[#231a26] flex items-center justify-center">
         <p className="font-display text-2xl">Loading…</p>
       </div>
     );

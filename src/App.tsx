@@ -7,12 +7,12 @@ import React from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { RestaurantProvider, fmt, orderTotal, useRestaurant } from './lib/store';
 import { TopNavbar } from './components/TopNavbar';
-import { MenuFlipBook } from './components/MenuFlipBook';
+import { PlateMenu } from './components/PlateMenu';
 import { LandingScreen } from './components/LandingScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ConvexReactClient } from 'convex/react';
-import { ConvexAuthProvider } from '@convex-dev/auth/react';
-import { CONVEX_URL, currentHost } from './lib/live/config';
+import { PublicSite } from './screens/PublicSite';
+import { TeamApp } from './screens/TeamApp';
+import { LIVE_BACKEND, currentHost } from './lib/live/config';
 import { LiveGuestApp } from './lib/live/LiveGuestApp';
 import { LiveStaffApp } from './lib/live/LiveStaffApp';
 import {
@@ -40,6 +40,7 @@ export const AppContent: React.FC = () => {
     entryNotice,
     setEntryNotice,
     leaveTable,
+    live,
   } = useRestaurant();
 
   const tableCart = carts[activeTable] ?? [];
@@ -49,34 +50,36 @@ export const AppContent: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07292a]">
+    <div className="min-h-screen flex flex-col bg-white">
       <TopNavbar />
 
-      <main className="flex-1">
+      <main className={`flex-1 ${roleView === 'guest' ? 'pb-20 sm:pb-0' : ''}`}>
         {roleView === 'landing' && <LandingScreen />}
 
         {roleView === 'guest' && (
           <>
             {entryNotice && (
-              <div className="bg-[#041d1e] text-[#f5eedc] border-b border-[#e9b938]/30 px-4 sm:px-6 py-2.5">
+              <div className="bg-[#f4eef5] text-[#231a26] px-4 sm:px-6 py-2.5">
                 <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 text-xs sm:text-sm">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#e9b938] shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#4b1d52] shrink-0" />
                     <span>{entryNotice}</span>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <button
-                      type="button"
-                      onClick={leaveTable}
-                      className="text-xs font-semibold text-[#e9b938] hover:underline cursor-pointer"
-                    >
-                      Change table
-                    </button>
+                    {!live && (
+                      <button
+                        type="button"
+                        onClick={leaveTable}
+                        className="text-xs font-semibold text-[#4b1d52] hover:underline cursor-pointer"
+                      >
+                        Change table
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setEntryNotice(null)}
                       aria-label="Dismiss banner"
-                      className="p-1 rounded hover:bg-white/10 cursor-pointer"
+                      className="p-1 rounded hover:bg-[#f4eef5] cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -86,23 +89,23 @@ export const AppContent: React.FC = () => {
             )}
             {guestTab === 'menu' && (
               <>
-                <MenuFlipBook />
+                <PlateMenu />
                 {mobileCartCount > 0 && (
-                  <div className="md:hidden sticky bottom-0 z-30 bg-[#07292a] text-[#f5eedc] border-t border-white/15 px-4 py-3 flex items-center justify-between gap-4">
+                  <div className="lg:hidden sticky bottom-20 sm:bottom-3 z-30 mx-3 rounded-full bg-[#231a26] text-white pl-6 pr-2 py-2 flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-xs text-[#f5eedc]/75">
-                        {mobileCartCount} {mobileCartCount === 1 ? 'dish' : 'dishes'} on plate
+                      <p className="text-xs text-white/75">
+                        {mobileCartCount} {mobileCartCount === 1 ? 'dish' : 'dishes'}
                       </p>
-                      <p className="font-mono-nums text-sm font-bold text-[#e9b938]">
+                      <p className="font-mono-nums text-sm font-bold text-[#f0a500]">
                         {fmt(mobileSubtotal)}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setGuestTab('cart')}
-                      className="px-5 py-2 rounded-lg bg-[#e9b938] text-[#07292a] text-sm font-semibold cursor-pointer"
+                      className="px-5 py-2 rounded-full bg-white text-[#231a26] text-sm font-semibold cursor-pointer"
                     >
-                      Review and order
+                      See order
                     </button>
                   </div>
                 )}
@@ -129,18 +132,29 @@ export const AppContent: React.FC = () => {
   );
 };
 
-let convexClient: ConvexReactClient | null = null;
-const getConvex = () => (convexClient ??= new ConvexReactClient(CONVEX_URL));
-
 export default function App() {
   const host = currentHost();
-  // Real restaurant addresses use the live backend. Everything else (localhost, the public site) still shows the demo.
-  if ((host.kind === 'staff' || host.kind === 'guest') && CONVEX_URL) {
+  const path = typeof window === 'undefined' ? '/' : window.location.pathname;
+  if (host.kind === 'team' && LIVE_BACKEND) {
     return (
       <ErrorBoundary>
-        <ConvexAuthProvider client={getConvex()}>
-          {host.kind === 'guest' ? <LiveGuestApp slug={host.slug} /> : <LiveStaffApp slug={host.slug} />}
-        </ConvexAuthProvider>
+        <TeamApp />
+      </ErrorBoundary>
+    );
+  }
+  // The public site shows the sales page; the old demo now lives at /demo.
+  if (host.kind === 'public' && LIVE_BACKEND && !(path === '/demo' || path.startsWith('/demo/'))) {
+    return (
+      <ErrorBoundary>
+        <PublicSite />
+      </ErrorBoundary>
+    );
+  }
+  // Real restaurant addresses use the live backend. Everything else (localhost, /demo) still shows the demo.
+  if ((host.kind === 'staff' || host.kind === 'guest') && LIVE_BACKEND) {
+    return (
+      <ErrorBoundary>
+        {host.kind === 'guest' ? <LiveGuestApp slug={host.slug} /> : <LiveStaffApp slug={host.slug} />}
       </ErrorBoundary>
     );
   }

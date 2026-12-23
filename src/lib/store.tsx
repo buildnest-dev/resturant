@@ -73,6 +73,8 @@ export interface OrderItem {
 }
 
 export interface Order {
+  /** Delivery orders: "Zomato #881". Dine-in orders show their table instead. */
+  label?: string;
   id: string;
   tableNumber: number;
   items: OrderItem[];
@@ -596,6 +598,8 @@ export interface AddToCartOptions {
 
 /** What a live restaurant's server says about one table's bill. Rupees, already converted from paise. */
 export interface LiveBill {
+  /** Set once the server has made the bill; needed for the receipt. */
+  id?: string;
   status: 'open' | 'requested' | 'approved' | 'paid' | 'void';
   invoiceNo?: string;
   subtotal: number;
@@ -617,6 +621,8 @@ export type PayMethod = 'cash' | 'upi' | 'card' | 'other';
 export interface RestaurantContextValue {
   /** True when this screen runs on the live backend (not the local demo). */
   live?: boolean;
+  /** True on a paired kitchen screen, which may only work the kitchen queue. */
+  kitchenScreen?: boolean;
   /** The restaurant's address word on a live screen. */
   liveSlug?: string;
   liveBillFor?: (tableNumber: number) => LiveBill | null;
