@@ -10,7 +10,7 @@ export async function sendEmail(args: { to: string; subject: string; html: strin
     method: 'POST',
     headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
-      sender: { name: 'ZAQSA', email: from },
+      sender: { name: 'ZAQSA Restaurant', email: from },
       to: [{ email: args.to }],
       subject: args.subject,
       htmlContent: args.html,
