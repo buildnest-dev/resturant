@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { hashSecret } from '../convex/lib/secrets.ts';
+import { hashSecret } from './functions/lib/secrets.ts';
 import { findSession, endSession, SESSION_MS } from './auth/sessions.ts';
 import { setPassword, signInWithPassword } from './auth/signIn.ts';
 import { createBackend } from './runtime/backend';

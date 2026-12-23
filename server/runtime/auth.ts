@@ -1,5 +1,5 @@
 /** Who is calling. The runner resolves the session token and puts both ids on `ctx.auth`. */
-import type { Id } from '../../convex/_generated/dataModel';
+import type { Id } from '../types';
 
 export interface Identity {
   userId: string;

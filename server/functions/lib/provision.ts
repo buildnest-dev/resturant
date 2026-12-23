@@ -1,4 +1,4 @@
-import type { Id } from '../../../convex/_generated/dataModel';
+import type { Id } from '../../types';
 import type { QueryCtx } from '../../runtime/server';
 
 /** Settings a brand-new restaurant starts with. Everything automatic is off until the owner turns it on. */

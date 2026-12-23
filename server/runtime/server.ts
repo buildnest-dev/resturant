@@ -1,7 +1,7 @@
 /** query / mutation / action builders. Typed like the old ones, so function files read the same. */
-import type * as G from '../../convex/_generated/server';
+import type { Builders } from '../types';
 
-export type { ActionCtx, MutationCtx, QueryCtx } from '../../convex/_generated/server';
+export type { ActionCtx, MutationCtx, QueryCtx } from '../types';
 
 export interface Registered {
   kind: 'query' | 'mutation' | 'action';
@@ -12,9 +12,9 @@ export interface Registered {
 
 const make = (kind: Registered['kind'], isPublic: boolean) => (def: Pick<Registered, 'args' | 'handler'>): Registered => ({ ...def, kind, isPublic });
 
-export const query = make('query', true) as unknown as typeof G.query;
-export const mutation = make('mutation', true) as unknown as typeof G.mutation;
-export const action = make('action', true) as unknown as typeof G.action;
-export const internalQuery = make('query', false) as unknown as typeof G.internalQuery;
-export const internalMutation = make('mutation', false) as unknown as typeof G.internalMutation;
-export const internalAction = make('action', false) as unknown as typeof G.internalAction;
+export const query = make('query', true) as unknown as Builders['query'];
+export const mutation = make('mutation', true) as unknown as Builders['mutation'];
+export const action = make('action', true) as unknown as Builders['action'];
+export const internalQuery = make('query', false) as unknown as Builders['internalQuery'];
+export const internalMutation = make('mutation', false) as unknown as Builders['internalMutation'];
+export const internalAction = make('action', false) as unknown as Builders['internalAction'];

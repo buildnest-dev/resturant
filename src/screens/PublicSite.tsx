@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useMutation } from 'convex/react';
-import { api } from '../../convex/_generated/api';
+import { useMutation } from '../lib/api/react';
+import { api } from '../../server/runtime/api';
 
 const input = 'w-full rounded-lg border border-[#07292a]/25 bg-white px-3 py-2.5 text-[#07292a] focus:outline-none focus:border-[#07292a]';
 

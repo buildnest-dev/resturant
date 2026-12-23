@@ -3,13 +3,12 @@
  * Calls look like the old test library's: t.query / t.mutation / t.action / t.run / t.withIdentity.
  */
 import { PGlite } from '@electric-sql/pglite';
-import type { TestConvex } from 'convex-test';
-import { getFunctionName } from 'convex/server';
-import type schema from '../convex/schema';
+import { getFunctionName, type FunctionReference } from 'convex/server';
 import { embeddedDatabase } from './db/database';
 import { schemaSql, TABLES } from './db/tables';
 import type { Identity } from './runtime/auth';
 import { createBackend } from './runtime/backend';
+import type { MutationCtx } from './types';
 import { memoryBlobs } from './runtime/storage';
 
 let lite: PGlite | null = null;
@@ -23,13 +22,26 @@ async function emptyDatabase(): Promise<PGlite> {
   return lite;
 }
 
-export function createTestBackend(): TestConvex<typeof schema> {
+type Call = <F extends FunctionReference<any, any>>(ref: F, args?: F['_args']) => Promise<F['_returnType']>;
+type TestCtx = MutationCtx & {
+  storage: { store(blob: Blob): Promise<any>; get(id: string): Promise<any> };
+};
+export interface TestBackend {
+  query: Call;
+  mutation: Call;
+  action: Call;
+  withIdentity(identity: { subject: string }): TestBackend;
+  run<T>(fn: (ctx: TestCtx) => T | Promise<T>): Promise<T>;
+  runDueJobs(): Promise<number>;
+}
+
+export function createTestBackend(): TestBackend {
   const ready = emptyDatabase();
   const database = embeddedDatabase({ transaction: async (fn) => (await ready).transaction(fn as never) });
   const blobs = memoryBlobs();
   const backend = createBackend({ database, blobs: () => blobs });
 
-  const client = (identity: Identity | null) => {
+  const client = (identity: Identity | null): any => {
     const call = (ref: never, args: unknown = {}) => backend.run(getFunctionName(ref), args, { identity }, { internal: true });
     return {
       query: call,
@@ -58,5 +70,5 @@ export function createTestBackend(): TestConvex<typeof schema> {
       runDueJobs: () => backend.runDueJobs(),
     };
   };
-  return client(null) as unknown as TestConvex<typeof schema>;
+  return client(null);
 }

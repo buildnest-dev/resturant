@@ -9,7 +9,7 @@ Neon project `zaqsa-restaurant` (Singapore). Work happens on the Neon branch `de
   The trade-off: no foreign keys or column types in the database; the functions validate, as they did before.
 - Writes are SERIALIZABLE transactions, retried on conflict (`server/db/database.ts`).
 - Sign-in, sessions and rate limits are our own tables. No guest personal data is stored.
-- Live screens will refresh by polling.
+- Live screens poll: all queries of a page go in one request every 3 seconds while the tab is visible, and again after its own changes (`src/lib/api/`).
 - Menu photos: bucket `menu-photos`, public read.
 
 ## Commands
@@ -20,19 +20,24 @@ Neon project `zaqsa-restaurant` (Singapore). Work happens on the Neon branch `de
 
 ## Layout
 
-- `server/functions/` the restaurant functions (copied from `convex/`, logic unchanged)
+- `server/functions/` the restaurant functions; `server/schema.ts` and `server/types.ts` give them their types
 - `server/runtime/` runner, argument checks, jobs, photo storage
 - `server/http.ts` behind `/api/rpc`, `/api/upload`, `/api/cron`
+- `src/lib/api/` the browser side: `useQuery`, `useMutation`, sign-in
+
+The `convex` package stays as a library only (argument checks, `ConvexError`, types). Nothing runs on Convex.
+
+Set `NEXT_PUBLIC_LIVE_BACKEND=1` to turn the live screens on; without it every address shows the demo.
+`npm run fn -- module:function '{...}'` runs any function from your own machine, such as the first invite.
 
 ## Status
 
-Done: database, sign-in (PIN, password, invites, reset), all functions and their tests, API routes, timed jobs, photo upload.
+Done: database, sign-in, all functions and their tests, API routes, timed jobs, photo upload, screens connected.
+Convex code is removed.
 
-Left:
+Left: the steps in `go-live-checklist.md`.
 
-1. Point the screens at `/api/rpc` (polling), then delete `convex/` and the Convex packages; write our own `Id` / `Doc` types
-2. Env on Vercel: `DATABASE_URL`, `AWS_*`, `CRON_SECRET`, `BREVO_*`, `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `ZAQSA_BASE_DOMAIN`
-3. Before go-live: reset the database password, set the photo bucket to public read on `production`, run `db:migrate` there
+Known, from before the move: an order that was never marked Served stays on the cashier's table card after the table is closed.
 
 Timed jobs run when any request comes in (screens poll), plus once nightly from the Vercel cron.
 If no screen is open, a timer waits until the next request.

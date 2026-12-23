@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useAction, useConvexAuth, useMutation, useQuery } from 'convex/react';
-import { useAuthActions } from '@convex-dev/auth/react';
-import { api } from '../../convex/_generated/api';
-import type { Id } from '../../convex/_generated/dataModel';
+import { useAction, useAuth, useAuthActions, useMutation, useQuery } from '../lib/api/react';
+import { api } from '../../server/runtime/api';
+import type { Id } from '../../server/types';
 import { friendlyError } from '../lib/live/config';
 
 const field = 'w-full rounded-lg bg-[#041d1e] border border-white/15 px-4 py-3 text-[#f5eedc] placeholder:text-[#f5eedc]/40 focus:outline-none focus:border-[#e9b938]';
@@ -37,7 +36,7 @@ function SignInForm() {
     setBusy(true);
     setError(null);
     try {
-      await signIn('password', { flow: 'signIn', email: email.trim().toLowerCase(), password });
+      await signIn('password', { email: email.trim().toLowerCase(), password });
     } catch {
       setError('Wrong e-mail or password.');
     } finally {
@@ -236,7 +235,7 @@ function Panel({ name }: { name: string }) {
 }
 
 export function TeamApp() {
-  const { isLoading, isAuthenticated } = useConvexAuth();
+  const { isLoading, isAuthenticated } = useAuth();
   const me = useQuery(api.platformAuth.me);
   const { signOut } = useAuthActions();
   const path = typeof window === 'undefined' ? '/' : window.location.pathname;

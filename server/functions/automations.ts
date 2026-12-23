@@ -1,6 +1,6 @@
 import { v } from 'convex/values';
 import { internal } from '../runtime/api';
-import type { Doc, Id } from '../../convex/_generated/dataModel';
+import type { Doc, Id } from '../types';
 import { internalMutation, type MutationCtx } from '../runtime/server';
 import { writeAudit } from './lib/audit';
 import { ensureBill } from './lib/bills';

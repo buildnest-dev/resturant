@@ -1,6 +1,6 @@
 import { v } from 'convex/values';
 import { internal } from '../runtime/api';
-import type { Id } from '../../convex/_generated/dataModel';
+import type { Id } from '../types';
 import { mutation, query } from '../runtime/server';
 import { slugProblem } from '../../src/lib/hosts';
 import { badInput, notFound } from './lib/errors';

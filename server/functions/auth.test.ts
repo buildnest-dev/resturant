@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestBackend } from '../testing';
 import { api, internal } from '../runtime/api';
-import type { Id } from '../../convex/_generated/dataModel';
+import type { Id } from '../types';
 import { hashCode, hashSecret, sha256Hex } from './lib/secrets';
 import { requireGuest, requireStaff } from './lib/tenant';
 

@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { useMutation, useQuery } from 'convex/react';
+import { useMutation, useQuery } from '../lib/api/react';
+import { ApiError } from '../lib/api/client';
 import { QRCodeSVG } from 'qrcode.react';
-import { api } from '../../convex/_generated/api';
-import type { Id } from '../../convex/_generated/dataModel';
+import { api } from '../../server/runtime/api';
+import type { Id } from '../../server/types';
 import { guestQrUrl, friendlyError } from '../lib/live/config';
 import { fmt } from '../lib/store';
 
@@ -197,7 +198,9 @@ const MenuPanel: React.FC<{ slug: string }> = ({ slug }) => {
         } else {
           const url = await uploadUrl({ hostSlug: slug });
           const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
-          const { storageId } = (await res.json()) as { storageId: Id<'_storage'> };
+          const reply = await res.json();
+          if (!res.ok) throw new ApiError(reply.error ?? {});
+          const storageId = reply.storageId as Id<'_storage'>;
           const r = await setImage({ hostSlug: slug, itemId: id, storageId });
           n.say(r.ok ? 'Saved.' : r.message);
         }

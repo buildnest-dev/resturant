@@ -1,4 +1,4 @@
-import type { Doc } from '../../../convex/_generated/dataModel';
+import type { Doc } from '../../types';
 import type { QueryCtx } from '../../runtime/server';
 
 const IST_MS = 5.5 * 3_600_000;

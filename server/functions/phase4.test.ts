@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTestBackend } from '../testing';
 import { api } from '../runtime/api';
-import type { Id } from '../../convex/_generated/dataModel';
+import type { Id } from '../types';
 import { hashSecret } from './lib/secrets';
 
 const HOUR = 3_600_000;

@@ -8,9 +8,9 @@
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
-import { useMutation, useQuery } from 'convex/react';
-import { api } from '../../../convex/_generated/api';
-import type { Id } from '../../../convex/_generated/dataModel';
+import { useMutation, useQuery } from '../api/react';
+import { api } from '../../../server/runtime/api';
+import type { Id } from '../../../server/types';
 import {
   RestaurantContext,
   type AddToCartOptions,

@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useConvexAuth, useMutation, useQuery } from 'convex/react';
-import { useAuthActions } from '@convex-dev/auth/react';
-import { api } from '../../../convex/_generated/api';
+import { useAuth, useAuthActions, useMutation, useQuery } from '../api/react';
+import { api } from '../../../server/runtime/api';
 import { friendlyError } from './config';
 import { LiveRestaurantProvider } from './LiveRestaurantProvider';
 import type { RoleView } from '../store';
@@ -161,7 +160,7 @@ function OwnerSignIn({ slug }: { slug: string }) {
     setBusy(true);
     setError(null);
     try {
-      await signIn('password', { flow: 'signIn', email: email.trim().toLowerCase(), password });
+      await signIn('password', { email: email.trim().toLowerCase(), password });
     } catch {
       setError('Wrong e-mail or password.');
     } finally {
@@ -261,7 +260,7 @@ function Shell({ slug }: { slug: string }) {
 }
 
 export function LiveStaffApp({ slug }: { slug: string }) {
-  const { isLoading, isAuthenticated } = useConvexAuth();
+  const { isLoading, isAuthenticated } = useAuth();
   const path = typeof window === 'undefined' ? '/' : window.location.pathname;
   if (path === '/setup-pin') return <SetupPin slug={slug} />;
   if (isLoading) return <Frame title="Loading…" />;

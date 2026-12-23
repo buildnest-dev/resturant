@@ -1,6 +1,6 @@
 import { v } from 'convex/values';
 import { getAuthUserId } from '../runtime/auth';
-import type { Id } from '../../convex/_generated/dataModel';
+import type { Id } from '../types';
 import { mutation, query } from '../runtime/server';
 import { writeAudit } from './lib/audit';
 import { badInput, forbidden, notFound } from './lib/errors';

@@ -10,11 +10,9 @@ import { TopNavbar } from './components/TopNavbar';
 import { MenuFlipBook } from './components/MenuFlipBook';
 import { LandingScreen } from './components/LandingScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ConvexProvider, ConvexReactClient } from 'convex/react';
 import { PublicSite } from './screens/PublicSite';
 import { TeamApp } from './screens/TeamApp';
-import { ConvexAuthProvider } from '@convex-dev/auth/react';
-import { CONVEX_URL, currentHost } from './lib/live/config';
+import { LIVE_BACKEND, currentHost } from './lib/live/config';
 import { LiveGuestApp } from './lib/live/LiveGuestApp';
 import { LiveStaffApp } from './lib/live/LiveStaffApp';
 import {
@@ -131,38 +129,29 @@ export const AppContent: React.FC = () => {
   );
 };
 
-let convexClient: ConvexReactClient | null = null;
-const getConvex = () => (convexClient ??= new ConvexReactClient(CONVEX_URL));
-
 export default function App() {
   const host = currentHost();
   const path = typeof window === 'undefined' ? '/' : window.location.pathname;
-  if (host.kind === 'team' && CONVEX_URL) {
+  if (host.kind === 'team' && LIVE_BACKEND) {
     return (
       <ErrorBoundary>
-        <ConvexAuthProvider client={getConvex()}>
-          <TeamApp />
-        </ConvexAuthProvider>
+        <TeamApp />
       </ErrorBoundary>
     );
   }
   // The public site shows the sales page; the old demo now lives at /demo.
-  if (host.kind === 'public' && CONVEX_URL && !(path === '/demo' || path.startsWith('/demo/'))) {
+  if (host.kind === 'public' && LIVE_BACKEND && !(path === '/demo' || path.startsWith('/demo/'))) {
     return (
       <ErrorBoundary>
-        <ConvexProvider client={getConvex()}>
-          <PublicSite />
-        </ConvexProvider>
+        <PublicSite />
       </ErrorBoundary>
     );
   }
   // Real restaurant addresses use the live backend. Everything else (localhost, /demo) still shows the demo.
-  if ((host.kind === 'staff' || host.kind === 'guest') && CONVEX_URL) {
+  if ((host.kind === 'staff' || host.kind === 'guest') && LIVE_BACKEND) {
     return (
       <ErrorBoundary>
-        <ConvexAuthProvider client={getConvex()}>
-          {host.kind === 'guest' ? <LiveGuestApp slug={host.slug} /> : <LiveStaffApp slug={host.slug} />}
-        </ConvexAuthProvider>
+        {host.kind === 'guest' ? <LiveGuestApp slug={host.slug} /> : <LiveStaffApp slug={host.slug} />}
       </ErrorBoundary>
     );
   }

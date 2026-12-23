@@ -1,5 +1,5 @@
 import { ConvexError, v } from 'convex/values';
-import type { Doc, Id } from '../../convex/_generated/dataModel';
+import type { Doc, Id } from '../types';
 import { mutation, query } from '../runtime/server';
 import { badInput } from './lib/errors';
 import { firstName, grantGuestToken, ensureOpenVisit, itemsFor } from './lib/orders';

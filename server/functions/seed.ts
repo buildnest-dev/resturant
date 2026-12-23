@@ -1,5 +1,5 @@
 import { internalMutation } from '../runtime/server';
-import type { Id } from '../../convex/_generated/dataModel';
+import type { Id } from '../types';
 import type { MutationCtx } from '../runtime/server';
 import { hashCode, randomCode } from './lib/secrets';
 

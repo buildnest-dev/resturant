@@ -1,6 +1,6 @@
 import { ConvexError } from 'convex/values';
 import { internal } from '../../runtime/api';
-import type { Doc, Id } from '../../../convex/_generated/dataModel';
+import type { Doc, Id } from '../../types';
 import type { MutationCtx, QueryCtx } from '../../runtime/server';
 import { badInput, notFound } from './errors';
 import { istDate } from './ist';

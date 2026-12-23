@@ -2,7 +2,6 @@
  * Sign-in and sign-out. Failures that must be counted (wrong PIN, wrong code) are RETURNED as
  * {ok:false}: a thrown error would roll back the failed-try counter with everything else.
  */
-import { makeFunctionReference } from 'convex/server';
 import { ConvexError, v } from 'convex/values';
 import { findPasswordAccount, setPassword, signInWithPassword } from '../auth/signIn';
 import { createSession } from '../auth/sessions';
@@ -16,9 +15,9 @@ import { passwordProblem } from './lib/pins';
 import { hashCode, randomCode } from './lib/secrets';
 
 const RESET_MS = 15 * 60_000;
-// Not in the old generated types, so named here.
-const sendMail = makeFunctionReference<'action', { to: string; subject: string; html: string }>('email:send');
 const SIGN_IN_FAILED = 'Wrong Staff ID, PIN or address.';
+
+type Reply = { ok: true; token: string } | { ok: false; message: string };
 
 /** The runner's own database handle: these functions share it with the session code. */
 const raw = (ctx: unknown) => ctx as { db: Db; sql: Sql };
@@ -30,7 +29,7 @@ function checkPassword(password: string) {
 
 export const staffPin = mutation({
   args: { slug: v.string(), staffId: v.string(), pin: v.string() },
-  handler: async (ctx, a) => {
+  handler: async (ctx, a): Promise<Reply> => {
     const result = await ctx.runMutation(internal.staffAuth.verifyPin, a);
     if (!result.ok) return { ok: false as const, message: SIGN_IN_FAILED };
     return { ok: true as const, token: await createSession(raw(ctx).db, result.userId) };
@@ -39,7 +38,7 @@ export const staffPin = mutation({
 
 export const password = mutation({
   args: { email: v.string(), password: v.string() },
-  handler: async (ctx, a) => {
+  handler: async (ctx, a): Promise<Reply> => {
     const result = await signInWithPassword(raw(ctx).db, raw(ctx).sql, a);
     return result.ok ? result : { ok: false as const, message: 'Wrong e-mail or password.' };
   },
@@ -48,7 +47,7 @@ export const password = mutation({
 /** First password for a ZAQSA team member, from the invite link. */
 export const teamSetup = mutation({
   args: { email: v.string(), code: v.string(), password: v.string() },
-  handler: async (ctx, a) => {
+  handler: async (ctx, a): Promise<Reply> => {
     checkPassword(a.password);
     const email = a.email.trim().toLowerCase();
     const invite = await ctx.runMutation(internal.platformAuth.checkTeamInvite, { email, code: a.code });
@@ -63,7 +62,7 @@ export const teamSetup = mutation({
 /** First password for a restaurant owner, from the invite link. */
 export const ownerSetup = mutation({
   args: { slug: v.string(), email: v.string(), code: v.string(), password: v.string() },
-  handler: async (ctx, a) => {
+  handler: async (ctx, a): Promise<Reply> => {
     checkPassword(a.password);
     const email = a.email.trim().toLowerCase();
     const invite = await ctx.runMutation(internal.staffAuth.checkOwnerInvite, { slug: a.slug, email, code: a.code });
@@ -78,7 +77,7 @@ export const ownerSetup = mutation({
 /** Always answers ok, so this cannot be used to find out which e-mails have an account. */
 export const requestReset = mutation({
   args: { email: v.string() },
-  handler: async (ctx, a) => {
+  handler: async (ctx, a): Promise<{ ok: true }> => {
     const email = a.email.trim().toLowerCase();
     const { db, sql } = raw(ctx);
     if (!(await limit(sql, 'resetPerEmail', email)).ok) return { ok: true as const };
@@ -87,7 +86,7 @@ export const requestReset = mutation({
     for (const row of old) await db.delete(row._id);
     const code = randomCode(8);
     await db.insert('authResetCodes', { email, codeHash: await hashCode(email, code), expiresAt: Date.now() + RESET_MS });
-    await ctx.scheduler.runAfter(0, sendMail, {
+    await ctx.scheduler.runAfter(0, internal.email.send, {
       to: email,
       subject: 'Your ZAQSA password reset code',
       html: `<p>Your reset code is <b>${escapeHtml(code)}</b>. It works for 15 minutes. If you did not ask for it, ignore this e-mail.</p>`,
@@ -98,7 +97,7 @@ export const requestReset = mutation({
 
 export const reset = mutation({
   args: { email: v.string(), code: v.string(), password: v.string() },
-  handler: async (ctx, a) => {
+  handler: async (ctx, a): Promise<Reply> => {
     checkPassword(a.password);
     const email = a.email.trim().toLowerCase();
     const { db, sql } = raw(ctx);

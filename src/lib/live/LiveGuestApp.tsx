@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useMutation } from 'convex/react';
-import { api } from '../../../convex/_generated/api';
+import { useMutation } from '../api/react';
+import { api } from '../../../server/runtime/api';
 import { LiveRestaurantProvider } from './LiveRestaurantProvider';
 import { friendlyError } from './config';
 import { AppContent } from '../../App';

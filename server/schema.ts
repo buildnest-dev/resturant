@@ -1,9 +1,10 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
-import { authTables } from '@convex-dev/auth/server';
+
 
 /**
- * ZAQSA restaurant schema (plan section 6).
+ * ZAQSA restaurant schema (plan section 6), used for TypeScript types.
+ * The Postgres tables and indexes come from db/tables.ts; keep the two in step.
  *
  * Money is whole paise stored as integer `v.number()`. Never store rupee decimals.
  * Times are Unix ms. Every tenant table carries `restaurantId` and its indexes start with it.
@@ -31,7 +32,14 @@ const orderStatus = v.union(
 const billStatus = v.union(v.literal('open'), v.literal('requested'), v.literal('approved'), v.literal('paid'), v.literal('void'));
 
 export default defineSchema({
-  ...authTables,
+  // Sign-in
+  users: defineTable({ email: v.optional(v.string()), name: v.optional(v.string()) }),
+  authSessions: defineTable({
+    userId: v.id('users'),
+    tokenHash: v.optional(v.string()),
+    expiresAt: v.optional(v.number()),
+    expirationTime: v.optional(v.number()),
+  }).index('userId', ['userId']),
 
   // ---------- Platform ----------
   restaurants: defineTable({

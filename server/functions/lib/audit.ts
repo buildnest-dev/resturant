@@ -1,4 +1,4 @@
-import type { Id } from '../../../convex/_generated/dataModel';
+import type { Id } from '../../types';
 import type { MutationCtx } from '../../runtime/server';
 
 export async function writeAudit(

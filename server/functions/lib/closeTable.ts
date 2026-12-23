@@ -1,4 +1,4 @@
-import type { Doc } from '../../../convex/_generated/dataModel';
+import type { Doc } from '../../types';
 import type { MutationCtx } from '../../runtime/server';
 import { badInput } from './errors';
 import { billableLines, findBill } from './bills';

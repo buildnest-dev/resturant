@@ -1,6 +1,7 @@
 import { classifyHost, type HostKind } from '../hosts';
 
-export const CONVEX_URL = process.env.NEXT_PUBLIC_CONVEX_URL ?? '';
+/** Off until the server has its database: every address then shows the demo, as before. */
+export const LIVE_BACKEND = process.env.NEXT_PUBLIC_LIVE_BACKEND === '1';
 export const BASE_DOMAIN = process.env.NEXT_PUBLIC_BASE_DOMAIN ?? 'zaqsa.com';
 
 /** What address is this browser on? Only the browser knows; the server decides the tenant by itself. */

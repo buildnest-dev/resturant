@@ -1,5 +1,5 @@
 import { getAuthSessionId, getAuthUserId } from '../../runtime/auth';
-import type { Doc, Id } from '../../../convex/_generated/dataModel';
+import type { Doc, Id } from '../../types';
 import type { MutationCtx, QueryCtx } from '../../runtime/server';
 import { forbidden, notSignedIn } from './errors';
 import { sha256Hex } from './secrets';

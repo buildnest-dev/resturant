@@ -1,4 +1,4 @@
-import type { Doc, Id } from '../../../convex/_generated/dataModel';
+import type { Doc, Id } from '../../types';
 import type { MutationCtx, QueryCtx } from '../../runtime/server';
 import { computeBill, splitShares, financialYear, invoiceNumber, type BillSettings } from './billing';
 

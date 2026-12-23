@@ -1,4 +1,4 @@
-import type { Doc, Id } from '../../../convex/_generated/dataModel';
+import type { Doc, Id } from '../../types';
 import type { MutationCtx } from '../../runtime/server';
 import { limiter } from './limits';
 import { verifySecret } from './secrets';

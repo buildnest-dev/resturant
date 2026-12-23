@@ -1,5 +1,5 @@
 import { v } from 'convex/values';
-import type { Doc, Id } from '../../convex/_generated/dataModel';
+import type { Doc, Id } from '../types';
 import { mutation, query, type QueryCtx } from '../runtime/server';
 import { badInput, notFound } from './lib/errors';
 import { writeAudit } from './lib/audit';
