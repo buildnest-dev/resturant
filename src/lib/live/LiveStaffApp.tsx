@@ -16,16 +16,16 @@ const SCREEN: Record<string, { view: RoleView; label: string }> = {
   owner: { view: 'manager', label: 'Owner' },
 };
 
-const field = 'w-full rounded-lg bg-[#041d1e] border border-white/15 px-4 py-3 text-[#f5eedc] placeholder:text-[#f5eedc]/40 focus:outline-none focus:border-[#e9b938]';
-const primary = 'w-full rounded-lg bg-[#e9b938] text-[#07292a] font-semibold py-3 cursor-pointer disabled:opacity-50';
+const field = 'w-full rounded-lg bg-[#f4eef5] border border-[#4b1d52]/15 px-4 py-3 text-[#231a26] placeholder:text-[#75697a] focus:outline-none focus:border-[#f0a500]';
+const primary = 'w-full rounded-lg bg-[#4b1d52] text-white font-semibold py-3 cursor-pointer disabled:opacity-50';
 
 function Frame({ title, hint, children }: { title: string; hint?: string; children?: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#07292a] text-[#f5eedc] flex items-center justify-center px-6 py-10">
+    <div className="min-h-screen bg-white text-[#231a26] flex items-center justify-center px-6 py-10">
       <div className="w-full max-w-sm">
-        <p className="font-display text-[#e9b938] text-2xl mb-6">ZAQSA</p>
+        <p className="font-display text-[#4b1d52] text-2xl mb-6">ZAQSA</p>
         <h1 className="font-display text-3xl mb-2">{title}</h1>
-        {hint && <p className="text-sm text-[#f5eedc]/70 mb-6">{hint}</p>}
+        {hint && <p className="text-sm text-[#75697a] mb-6">{hint}</p>}
         {children}
       </div>
     </div>
@@ -36,7 +36,7 @@ function Frame({ title, hint, children }: { title: string; hint?: string; childr
 function PinField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   return (
     <label className="block mb-4">
-      <span className="text-sm text-[#f5eedc]/80">{label}</span>
+      <span className="text-sm text-[#231a26]">{label}</span>
       <input
         className={`${field} mt-1 tracking-[0.5em] text-center text-xl`}
         type="password"
@@ -53,7 +53,7 @@ function PinField({ value, onChange, label }: { value: string; onChange: (v: str
             type="button"
             aria-label={k === '⌫' ? 'Delete last digit' : `Digit ${k}`}
             onClick={() => onChange(k === '⌫' ? value.slice(0, -1) : (value + k).slice(0, 6))}
-            className={`rounded-lg bg-white/10 hover:bg-white/20 py-3 text-lg cursor-pointer ${k === '0' ? 'col-start-2' : ''}`}
+            className={`rounded-lg bg-[#f4eef5] hover:bg-white/20 py-3 text-lg cursor-pointer ${k === '0' ? 'col-start-2' : ''}`}
           >
             {k}
           </button>
@@ -88,20 +88,20 @@ function SignIn({ slug }: { slug: string }) {
     <Frame title="Staff sign-in" hint="Use the Staff ID and PIN your manager gave you.">
       <form onSubmit={submit}>
         <label className="block mb-4">
-          <span className="text-sm text-[#f5eedc]/80">Staff ID</span>
+          <span className="text-sm text-[#231a26]">Staff ID</span>
           <input className={`${field} mt-1 uppercase`} autoComplete="username" placeholder="W01" value={staffId} onChange={(e) => setStaffId(e.target.value)} />
         </label>
         <PinField label="PIN" value={pin} onChange={setPin} />
-        {error && <p role="alert" className="text-sm text-[#ffb4a8] mb-4">{error}</p>}
+        {error && <p role="alert" className="text-sm text-[#c8332b] mb-4">{error}</p>}
         <button className={primary} disabled={busy || !staffId || pin.length < 4}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <p className="text-sm text-[#f5eedc]/70 mt-5">
-          First time? <a className="text-[#e9b938] underline" href="/setup-pin">Choose your PIN</a>
+        <p className="text-sm text-[#75697a] mt-5">
+          First time? <a className="text-[#4b1d52] underline" href="/setup-pin">Choose your PIN</a>
         </p>
-        <p className="text-sm text-[#f5eedc]/70 mt-2">
-          Restaurant owner? <a className="text-[#e9b938] underline" href="/owner-sign-in">Sign in with e-mail</a>
+        <p className="text-sm text-[#75697a] mt-2">
+          Restaurant owner? <a className="text-[#4b1d52] underline" href="/owner-sign-in">Sign in with e-mail</a>
         </p>
-        <p className="text-sm text-[#f5eedc]/70 mt-2">
-          Kitchen screen? <a className="text-[#e9b938] underline" href="/kitchen">Pair it with a code</a>
+        <p className="text-sm text-[#75697a] mt-2">
+          Kitchen screen? <a className="text-[#4b1d52] underline" href="/kitchen">Pair it with a code</a>
         </p>
       </form>
     </Frame>
@@ -135,18 +135,18 @@ function SetupPin({ slug }: { slug: string }) {
     <Frame title="Choose your PIN" hint="Enter your Staff ID and the setup code your manager gave you. The code works once.">
       <form onSubmit={submit}>
         <label className="block mb-4">
-          <span className="text-sm text-[#f5eedc]/80">Staff ID</span>
+          <span className="text-sm text-[#231a26]">Staff ID</span>
           <input className={`${field} mt-1 uppercase`} value={staffId} onChange={(e) => setStaffId(e.target.value)} />
         </label>
         <label className="block mb-4">
-          <span className="text-sm text-[#f5eedc]/80">Setup code</span>
+          <span className="text-sm text-[#231a26]">Setup code</span>
           <input className={`${field} mt-1`} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
         </label>
         <PinField label="New PIN" value={pin} onChange={setPin} />
         <PinField label="Type the PIN again" value={again} onChange={setAgain} />
-        {message && <p role="alert" className={`text-sm mb-4 ${message.ok ? 'text-[#9fe3b1]' : 'text-[#ffb4a8]'}`}>{message.text}</p>}
+        {message && <p role="alert" className={`text-sm mb-4 ${message.ok ? 'text-[#17804f]' : 'text-[#c8332b]'}`}>{message.text}</p>}
         <button className={primary} disabled={busy || !staffId || !code || pin.length < 4}>{busy ? 'Saving…' : 'Save PIN'}</button>
-        <p className="text-sm mt-5"><a className="text-[#e9b938] underline" href="/sign-in">Back to sign-in</a></p>
+        <p className="text-sm mt-5"><a className="text-[#4b1d52] underline" href="/sign-in">Back to sign-in</a></p>
       </form>
     </Frame>
   );
@@ -174,13 +174,13 @@ function OwnerSignIn({ slug }: { slug: string }) {
   return (
     <Frame title="Owner sign-in" hint="Use the e-mail and password you chose from your invite.">
       <form onSubmit={submit}>
-        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">E-mail</span>
+        <label className="block mb-4"><span className="text-sm text-[#231a26]">E-mail</span>
           <input className={`${field} mt-1`} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">Password</span>
+        <label className="block mb-4"><span className="text-sm text-[#231a26]">Password</span>
           <input className={`${field} mt-1`} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-        {error && <p role="alert" className="text-sm text-[#ffb4a8] mb-4">{error}</p>}
+        {error && <p role="alert" className="text-sm text-[#c8332b] mb-4">{error}</p>}
         <button className={primary} disabled={busy || !email || !password}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <p className="text-sm mt-5"><a className="text-[#e9b938] underline" href="/sign-in">Staff sign-in with Staff ID</a></p>
+        <p className="text-sm mt-5"><a className="text-[#4b1d52] underline" href="/sign-in">Staff sign-in with Staff ID</a></p>
       </form>
     </Frame>
   );
@@ -212,15 +212,15 @@ function SetupOwner({ slug }: { slug: string }) {
   return (
     <Frame title="Choose your password" hint="This sets up your owner account. The invite works once and for 24 hours.">
       <form onSubmit={submit}>
-        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">E-mail</span>
+        <label className="block mb-4"><span className="text-sm text-[#231a26]">E-mail</span>
           <input className={`${field} mt-1`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">Invite code</span>
+        <label className="block mb-4"><span className="text-sm text-[#231a26]">Invite code</span>
           <input className={`${field} mt-1`} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} /></label>
-        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">New password (10 or more characters)</span>
+        <label className="block mb-4"><span className="text-sm text-[#231a26]">New password (10 or more characters)</span>
           <input className={`${field} mt-1`} type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">Type it again</span>
+        <label className="block mb-4"><span className="text-sm text-[#231a26]">Type it again</span>
           <input className={`${field} mt-1`} type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></label>
-        {error && <p role="alert" className="text-sm text-[#ffb4a8] mb-4">{error}</p>}
+        {error && <p role="alert" className="text-sm text-[#c8332b] mb-4">{error}</p>}
         <button className={primary} disabled={busy || !email || !code || password.length < 10}>{busy ? 'Saving…' : 'Save password and sign in'}</button>
       </form>
     </Frame>
@@ -247,11 +247,11 @@ function PairScreen({ slug }: { slug: string }) {
   return (
     <Frame title="Pair this kitchen screen" hint="Ask your manager for a pairing code (Manager, Team, Kitchen screens). It works for 10 minutes.">
       <form onSubmit={submit}>
-        <label className="block mb-4"><span className="text-sm text-[#f5eedc]/80">Pairing code</span>
+        <label className="block mb-4"><span className="text-sm text-[#231a26]">Pairing code</span>
           <input className={`${field} mt-1 uppercase tracking-widest`} autoComplete="off" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} /></label>
-        {error && <p role="alert" className="text-sm text-[#ffb4a8] mb-4">{error}</p>}
+        {error && <p role="alert" className="text-sm text-[#c8332b] mb-4">{error}</p>}
         <button className={primary} disabled={busy || code.trim().length < 8}>{busy ? 'Pairing…' : 'Pair screen'}</button>
-        <p className="text-sm mt-5"><a className="text-[#e9b938] underline" href="/sign-in">Staff sign-in with Staff ID</a></p>
+        <p className="text-sm mt-5"><a className="text-[#4b1d52] underline" href="/sign-in">Staff sign-in with Staff ID</a></p>
       </form>
     </Frame>
   );
@@ -270,18 +270,18 @@ function Shell({ slug }: { slug: string }) {
   const Screen = { staff: StaffScreen, chef: ChefScreen, cashier: CashierScreen, manager: ManagerScreen }[screen.view as 'staff'];
   return (
     <LiveRestaurantProvider mode={{ kind: 'staff', slug, role: screen.view, device: me.device }}>
-      <div className="min-h-screen flex flex-col bg-[#07292a]">
-        <header className="bg-[#041d1e] text-[#f5eedc] border-b border-white/10 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+      <div className="min-h-screen flex flex-col bg-white">
+        <header className="bg-[#f4eef5] text-[#231a26] border-b border-[#4b1d52]/10 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <span className="font-display text-[#e9b938] text-xl">ZAQSA</span>
+            <span className="font-display text-[#4b1d52] text-xl">ZAQSA</span>
             <div className="leading-tight">
               <p className="text-sm font-semibold">{me.restaurantName}</p>
-              <p className="text-xs text-[#f5eedc]/70">{screen.label} · {me.name}</p>
+              <p className="text-xs text-[#75697a]">{screen.label} · {me.name}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             {!me.device && <AlertBell slug={slug} />}
-            <button type="button" onClick={() => void signOut()} className="text-sm rounded-lg border border-white/20 px-3 py-1.5 hover:bg-white/10 cursor-pointer">
+            <button type="button" onClick={() => void signOut()} className="text-sm rounded-lg border border-[#4b1d52]/20 px-3 py-1.5 hover:bg-[#f4eef5] cursor-pointer">
               Sign out
             </button>
           </div>
@@ -316,15 +316,15 @@ const AlertBell: React.FC<{ slug: string }> = ({ slug }) => {
         aria-label={count ? `${count} alerts` : 'No alerts'}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="relative text-sm rounded-lg border border-white/20 px-3 py-1.5 hover:bg-white/10 cursor-pointer"
+        className="relative text-sm rounded-lg border border-[#4b1d52]/20 px-3 py-1.5 hover:bg-[#f4eef5] cursor-pointer"
       >
         Alerts
-        {count > 0 && <span className="ml-2 inline-flex min-w-5 justify-center rounded-full bg-[#e9b938] px-1.5 text-xs font-bold text-[#07292a]">{count}</span>}
+        {count > 0 && <span className="ml-2 inline-flex min-w-5 justify-center rounded-full bg-[#4b1d52] px-1.5 text-xs font-bold text-white">{count}</span>}
       </button>
       {open && (
-        <div role="region" aria-label="Alerts" className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-[#f5eedc] text-[#07292a] shadow-xl p-3 z-50 space-y-2">
+        <div role="region" aria-label="Alerts" className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-[#f4eef5] text-[#4b1d52] shadow-xl p-3 z-50 space-y-2">
           {count === 0 ? <p className="text-sm">Nothing needs attention.</p> : alerts!.map((a) => (
-            <div key={a.id} className="flex items-start justify-between gap-3 text-sm border-b border-[#07292a]/10 pb-2 last:border-0">
+            <div key={a.id} className="flex items-start justify-between gap-3 text-sm border-b border-[#4b1d52]/10 pb-2 last:border-0">
               <span>{a.text}</span>
               <button type="button" className="text-xs underline cursor-pointer shrink-0" onClick={() => void dismiss({ hostSlug: slug, alertId: a.id })}>Dismiss</button>
             </div>

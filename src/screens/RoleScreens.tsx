@@ -34,6 +34,13 @@ import {
 } from '../lib/store';
 import { playKitchenChime } from '../lib/sound';
 import { VegBadge } from '../components/VegBadge';
+import { DishPhoto } from '../components/DishPhoto';
+
+const Plate: React.FC<{ menuItemId?: string; name?: string }> = ({ menuItemId, name = '' }) => {
+  const { menu } = useRestaurant();
+  const dish = menu.find((m) => m.id === menuItemId || m.name === name);
+  return <DishPhoto src={dish?.image} alt={name} category={dish?.category} rounded="rounded-full" className="w-14 h-14 shrink-0 overflow-hidden [&_span]:hidden [&_svg]:mb-0" />;
+};
 
 /* ---------------- STAFF SCREEN (Floor & Requests, NO payment actions) ---------------- */
 export const StaffScreen: React.FC = () => {
@@ -82,12 +89,12 @@ export const StaffScreen: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
       <div className="max-w-[1240px] mx-auto">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#07292a]/12">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#4b1d52]/12">
           <div>
             <h1 className="font-display text-3xl font-semibold">Staff floor console</h1>
-            <p className="text-sm text-[#5a6a69]">
+            <p className="text-sm text-[#75697a]">
               Take table orders, serve ready dishes, and respond to guest requests
             </p>
           </div>
@@ -99,13 +106,13 @@ export const StaffScreen: React.FC = () => {
                 onClick={() => setTab(t)}
                 className={`px-4 py-2 rounded-full text-xs font-semibold capitalize cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                   tab === t
-                    ? 'bg-[#07292a] text-[#f5eedc]'
-                    : 'bg-white border border-[#07292a]/15 text-[#172828]'
+                    ? 'bg-[#4b1d52] text-white'
+                    : 'bg-[#f4eef5] border border-[#4b1d52]/15 text-[#231a26]'
                 }`}
               >
                 <span>{t}</span>
                 {t === 'floor' && waitingRequests.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono-nums font-bold bg-[#e9b938] text-[#07292a]">
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono-nums font-bold bg-[#4b1d52] text-white">
                     {waitingRequests.length}
                   </span>
                 )}
@@ -118,18 +125,43 @@ export const StaffScreen: React.FC = () => {
           <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
             {/* Tables Drawn With Chairs + Pending Allocation Queue */}
             <div className="lg:col-span-2 space-y-6">
+              {(readyOrders.length > 0 || requests.some((r) => r.status !== 'resolved')) && (
+                <div>
+                  <h2 className="text-xl font-bold mb-2">To do</h2>
+                  <ul className="space-y-2">
+                    {readyOrders.map((o) => (
+                      <li key={o.id} className="flex items-center gap-3 bg-[#f4eef5] rounded-[26px] p-2 pr-3">
+                        <Plate menuItemId={o.items[0]?.menuItemId} name={o.items[0]?.name} />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-sm">{o.label ?? `Table ${o.tableNumber}`} is ready</p>
+                          <p className="text-xs text-[#75697a]">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}</p>
+                        </div>
+                        <button type="button" onClick={() => setOrderStatus(o.id, 'served')} className="px-4 py-2 rounded-full bg-[#17804f] text-white text-sm font-bold whitespace-nowrap cursor-pointer">Mark served</button>
+                      </li>
+                    ))}
+                    {requests.filter((r) => r.status !== 'resolved').map((r) => (
+                      <li key={r.id} className="flex items-center gap-3 bg-[#f4eef5] rounded-[26px] p-2 pr-3">
+                        <span className="w-14 h-14 rounded-full bg-[#f0a500] flex items-center justify-center text-xl font-extrabold shrink-0">{r.tableNumber}</span>
+                        <p className="flex-1 min-w-0 font-bold text-sm">Table {r.tableNumber}: {r.label}</p>
+                        <button type="button" onClick={() => resolveRequest(r.id, 'resolved')} className="px-4 py-2 rounded-full bg-[#4b1d52] text-white text-sm font-bold cursor-pointer">Done</button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {waitingRequests.length > 0 && (
-                <div className="bg-white border-2 border-[#e9b938] rounded-2xl p-5 shadow-sm">
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#07292a]/10">
+                <div className="bg-white border-2 border-[#f0a500] rounded-2xl p-5 shadow-sm">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#4b1d52]/10">
                     <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-                      <Users className="w-5 h-5 text-[#d8a728]" />
+                      <Users className="w-5 h-5 text-[#f0a500]" />
                       <span>Guests waiting for table allocation</span>
                     </h2>
-                    <span className="text-xs font-mono-nums font-bold px-2.5 py-0.5 rounded-full bg-[#e9b938]/25 text-[#07292a]">
+                    <span className="text-xs font-mono-nums font-bold px-2.5 py-0.5 rounded-full bg-[#f0a500]/25 text-[#4b1d52]">
                       {waitingRequests.length} waiting
                     </span>
                   </div>
-                  <div className="mt-3 divide-y divide-[#07292a]/10">
+                  <div className="mt-3 divide-y divide-[#4b1d52]/10">
                     {waitingRequests.map((req) => {
                       const fallbackTable = suggestTableFor(req.partySize);
                       const pickedTable = allocPickByReq[req.id] ?? fallbackTable ?? tables[0]?.number ?? 1;
@@ -143,7 +175,7 @@ export const StaffScreen: React.FC = () => {
                             <p className="text-sm font-semibold">
                               {req.guestName} · Party of {req.partySize}
                             </p>
-                            <p className="text-xs text-[#5a6a69]">
+                            <p className="text-xs text-[#75697a]">
                               {req.id.length > 12 ? "Request" : `#${req.id}`} · {minsAgo === 0 ? 'Just now' : `${minsAgo}m ago`}
                               {req.note ? ` · "${req.note}"` : ''}
                             </p>
@@ -161,7 +193,7 @@ export const StaffScreen: React.FC = () => {
                                       [req.id]: Number(e.target.value),
                                     }))
                                   }
-                                  className="bg-[#f6f1e7] border border-[#07292a]/20 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+                                  className="bg-white border border-[#4b1d52]/20 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
                                 >
                                   {openTables.map((ot) => (
                                     <option key={ot.number} value={ot.number}>
@@ -172,7 +204,7 @@ export const StaffScreen: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => allocateRequestToTable(req.id, pickedTable)}
-                                  className="px-3.5 py-1.5 rounded-lg bg-[#e9b938] hover:bg-[#d8a728] text-[#07292a] text-xs font-semibold cursor-pointer"
+                                  className="px-3.5 py-1.5 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white text-xs font-semibold cursor-pointer"
                                 >
                                   Allocate Table {pickedTable}
                                 </button>
@@ -185,7 +217,7 @@ export const StaffScreen: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => cancelTableRequest(req.id)}
-                              className="px-2.5 py-1.5 rounded-lg border border-[#07292a]/15 text-xs text-[#5a6a69] hover:text-red-700 cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg border border-[#4b1d52]/15 text-xs text-[#75697a] hover:text-red-700 cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -197,112 +229,40 @@ export const StaffScreen: React.FC = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-4 justify-items-center">
                 {tables.map((t) => {
-                  const isSelected = selectedTable === t.number;
-                  const activeCount = orders.filter(
-                    (o) => o.tableNumber === t.number && o.status !== 'served' && o.status !== 'declined'
-                  ).length;
+                  const active = orders.filter((o) => o.tableNumber === t.number && o.status !== 'served' && o.status !== 'declined').length;
+                  const calling = requests.some((r) => r.tableNumber === t.number && r.status !== 'resolved');
                   return (
                     <button
                       key={t.number}
                       type="button"
+                      aria-pressed={selectedTable === t.number}
                       onClick={() => setSelectedTable(t.number)}
-                      className={`p-5 rounded-2xl border text-left transition-all cursor-pointer relative ${
-                        isSelected
-                          ? 'bg-[#07292a] text-[#f5eedc] border-[#07292a] shadow-lg'
-                          : 'bg-white border-[#07292a]/12 hover:border-[#07292a]/40'
-                      }`}
+                      className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full flex flex-col items-center justify-center cursor-pointer ${
+                        calling ? 'bg-[#f0a500] text-[#231a26]' : t.occupied ? 'bg-[#4b1d52] text-white' : 'bg-[#f4eef5] text-[#231a26]'
+                      } ${selectedTable === t.number ? 'ring-4 ring-offset-2 ring-[#4b1d52]' : ''}`}
                     >
-                      {/* Visual Table & Chairs Diagram */}
-                      <div className="flex flex-col items-center my-2">
-                        <div className="flex gap-3 mb-1.5">
-                          {Array.from({ length: Math.min(3, Math.ceil(t.seats / 2)) }).map((_, i) => (
-                            <span
-                              key={i}
-                              className={`w-5 h-2 rounded-t-full ${
-                                isSelected ? 'bg-[#e9b938]/70' : 'bg-[#07292a]/25'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        <div
-                          className={`w-24 h-12 rounded-xl border-2 flex flex-col items-center justify-center ${
-                            isSelected
-                              ? 'border-[#e9b938] bg-[#0d3a3b]'
-                              : t.occupied
-                              ? 'border-[#07292a] bg-[#f6f1e7]'
-                              : 'border-[#07292a]/20 bg-[#f6f1e7]/50'
-                          }`}
-                        >
-                          <span className="font-display font-bold text-sm">T{t.number}</span>
-                        </div>
-                        <div className="flex gap-3 mt-1.5">
-                          {Array.from({ length: Math.min(3, Math.floor(t.seats / 2)) }).map((_, i) => (
-                            <span
-                              key={i}
-                              className={`w-5 h-2 rounded-b-full ${
-                                isSelected ? 'bg-[#e9b938]/70' : 'bg-[#07292a]/25'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                      <div className="mt-3 flex items-center justify-between text-xs gap-1">
-                        <span className={`truncate ${isSelected ? 'text-[#f5eedc]/80' : 'text-[#5a6a69]'}`}>
-                          {t.seats} seats · {t.occupied ? t.guestName || 'Seated' : 'Open'}
-                        </span>
-                        {activeCount > 0 && (
-                          <span className="font-mono-nums font-bold text-[#e9b938] shrink-0">
-                            {activeCount} active
-                          </span>
-                        )}
-                      </div>
+                      <span className="text-3xl font-extrabold leading-none">{t.number}</span>
+                      <span className="text-xs px-2 truncate max-w-full">{calling ? 'Calling' : active ? `${active} active` : t.occupied ? 'Seated' : 'Free'}</span>
                     </button>
                   );
                 })}
               </div>
-
-              {readyOrders.length > 0 && (
-                <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
-                  <h2 className="font-display text-xl font-semibold">Ready to serve</h2>
-                  <div className="mt-3 divide-y divide-[#07292a]/10">
-                    {readyOrders.map((o) => (
-                      <div key={o.id} className="py-3 flex items-center justify-between gap-4">
-                        <div>
-                          <span className="font-semibold text-sm">
-                            Table {o.tableNumber} · {o.kotNumber ? `Order #${o.kotNumber}` : o.id}
-                          </span>
-                          <p className="text-xs text-[#5a6a69]">
-                            {o.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setOrderStatus(o.id, 'served')}
-                          className="px-4 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold cursor-pointer"
-                        >
-                          Mark served
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Right Column: Table Seating + Staff Quick Table Order Taking (strictly no payment actions) */}
             <div className="space-y-5">
-              <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5 space-y-3">
+              <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-lg font-semibold flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-[#07292a]" />
+                    <UserCheck className="w-4 h-4 text-[#4b1d52]" />
                     <span>Table {selectedTable} status</span>
                   </h2>
                   <span
                     className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                       currentTableState.occupied
-                        ? 'bg-[#07292a] text-[#e9b938]'
+                        ? 'bg-[#4b1d52] text-[#f0a500]'
                         : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                     }`}
                   >
@@ -312,9 +272,9 @@ export const StaffScreen: React.FC = () => {
 
                 {currentTableState.occupied ? (
                   <div className="space-y-2.5 text-xs">
-                    <p className="text-[#5a6a69]">
+                    <p className="text-[#75697a]">
                       Guest:{' '}
-                      <strong className="text-[#172828]">
+                      <strong className="text-[#231a26]">
                         {currentTableState.guestName || 'Guest'}
                       </strong>{' '}
                       · Party of {currentTableState.partySize ?? currentTableState.seats}
@@ -323,7 +283,7 @@ export const StaffScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openTableByQrInput(String(selectedTable))}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#4b1d52] text-white font-semibold cursor-pointer"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Open Guest Menu</span>
@@ -332,7 +292,7 @@ export const StaffScreen: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => closeAndResetTable(selectedTable)}
-                          className="px-3 py-1.5 rounded-lg border border-[#07292a]/20 hover:bg-[#f6f1e7] font-semibold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-[#4b1d52]/20 hover:bg-white font-semibold cursor-pointer"
                         >
                           Free table
                         </button>
@@ -358,13 +318,13 @@ export const StaffScreen: React.FC = () => {
                         value={walkInName}
                         onChange={(e) => setWalkInName(e.target.value)}
                         placeholder="Guest name"
-                        className="flex-1 bg-[#f6f1e7]/70 border border-[#07292a]/15 rounded-lg px-3 py-1.5 text-xs"
+                        className="flex-1 bg-white border border-[#4b1d52]/15 rounded-lg px-3 py-1.5 text-xs"
                       />
                       <select
                         aria-label="Party size"
                         value={Math.min(currentTableState.seats, walkInParty)}
                         onChange={(e) => setWalkInParty(Number(e.target.value))}
-                        className="bg-[#f6f1e7]/70 border border-[#07292a]/15 rounded-lg px-2 py-1.5 text-xs font-mono-nums"
+                        className="bg-white border border-[#4b1d52]/15 rounded-lg px-2 py-1.5 text-xs font-mono-nums"
                       >
                         {Array.from({ length: currentTableState.seats }, (_, i) => i + 1).map((n) => (
                           <option key={n} value={n}>
@@ -375,7 +335,7 @@ export const StaffScreen: React.FC = () => {
                     </div>
                     <button
                       type="submit"
-                      className="w-full py-2 rounded-lg bg-[#07292a] hover:bg-[#0d3a3b] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                      className="w-full py-2 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white text-xs font-semibold cursor-pointer"
                     >
                       Seat walk-in at Table {selectedTable}
                     </button>
@@ -383,19 +343,19 @@ export const StaffScreen: React.FC = () => {
                 )}
               </div>
 
-              <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#07292a]/10">
+              <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-5 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#4b1d52]/10">
                   <h2 className="font-display text-xl font-semibold">
                     Order for Table {selectedTable}
                   </h2>
-                  <span className="text-xs text-[#5a6a69]">{tableCart.length} items</span>
+                  <span className="text-xs text-[#75697a]">{tableCart.length} items</span>
                 </div>
 
                 <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
                   {menu.filter((m) => !m.soldOut).map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-2 py-1.5 border-b border-[#07292a]/8"
+                      className="flex items-center justify-between gap-2 py-1.5 border-b border-[#4b1d52]/8"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <VegBadge veg={item.veg} />
@@ -404,7 +364,7 @@ export const StaffScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => addToCart(selectedTable, item.id)}
-                        className="px-2.5 py-1 rounded bg-[#f6f1e7] hover:bg-[#07292a] hover:text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded bg-white hover:bg-[#4b1d52] hover:text-white text-xs font-semibold cursor-pointer"
                       >
                         + {fmt(item.price)}
                       </button>
@@ -416,7 +376,7 @@ export const StaffScreen: React.FC = () => {
                   type="button"
                   disabled={tableCart.length === 0}
                   onClick={() => placeOrder(selectedTable, undefined, 'staff')}
-                  className="w-full py-2.5 rounded-lg bg-[#e9b938] hover:bg-[#d8a728] text-[#07292a] font-semibold text-sm disabled:opacity-40 cursor-pointer"
+                  className="w-full py-2.5 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white font-semibold text-sm disabled:opacity-40 cursor-pointer"
                 >
                   Send order to kitchen
                 </button>
@@ -426,26 +386,26 @@ export const StaffScreen: React.FC = () => {
         )}
 
         {tab === 'requests' && (
-          <div className="mt-6 bg-white border border-[#07292a]/12 rounded-2xl p-6">
+          <div className="mt-6 bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-6">
             <h2 className="font-display text-2xl font-semibold">Guest requests</h2>
             {requests.length === 0 ? (
-              <p className="text-sm text-[#5a6a69] mt-3">No guest requests.</p>
+              <p className="text-sm text-[#75697a] mt-3">No guest requests.</p>
             ) : (
-              <div className="mt-4 divide-y divide-[#07292a]/10">
+              <div className="mt-4 divide-y divide-[#4b1d52]/10">
                 {requests.map((r) => (
                   <div key={r.id} className="py-3 flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <span className="font-semibold text-sm">
                         Table {r.tableNumber} — {r.label}
                       </span>
-                      <span className="ml-3 text-xs text-[#5a6a69] capitalize">{r.status}</span>
+                      <span className="ml-3 text-xs text-[#75697a] capitalize">{r.status}</span>
                     </div>
                     <div className="flex gap-2">
                       {r.status === 'open' && (
                         <button
                           type="button"
                           onClick={() => resolveRequest(r.id, 'assigned')}
-                          className="px-3 py-1.5 rounded-lg border border-[#07292a]/20 text-xs font-semibold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-[#4b1d52]/20 text-xs font-semibold cursor-pointer"
                         >
                           Assign to me
                         </button>
@@ -454,7 +414,7 @@ export const StaffScreen: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => resolveRequest(r.id, 'resolved')}
-                          className="px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[#4b1d52] text-white text-xs font-semibold cursor-pointer"
                         >
                           Mark resolved
                         </button>
@@ -468,7 +428,7 @@ export const StaffScreen: React.FC = () => {
         )}
 
         {tab === 'messages' && (
-          <div className="mt-6 bg-white border border-[#07292a]/12 rounded-2xl p-6">
+          <div className="mt-6 bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-2xl font-semibold">
                 Table {selectedTable} chat
@@ -481,8 +441,8 @@ export const StaffScreen: React.FC = () => {
                     onClick={() => setSelectedTable(t.number)}
                     className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
                       selectedTable === t.number
-                        ? 'bg-[#07292a] text-[#f5eedc]'
-                        : 'bg-[#f6f1e7] text-[#172828]'
+                        ? 'bg-[#4b1d52] text-white'
+                        : 'bg-white text-[#231a26]'
                     }`}
                   >
                     T{t.number}
@@ -491,17 +451,17 @@ export const StaffScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="h-64 overflow-y-auto space-y-2 p-4 bg-[#f6f1e7]/60 rounded-xl">
+            <div className="h-64 overflow-y-auto space-y-2 p-4 bg-white rounded-xl">
               {tableMessages.length === 0 ? (
-                <p className="text-sm text-[#5a6a69]">No messages for this table yet.</p>
+                <p className="text-sm text-[#75697a]">No messages for this table yet.</p>
               ) : (
                 tableMessages.map((m) => (
                   <div
                     key={m.id}
                     className={`p-3 rounded-xl max-w-md text-sm ${
                       m.sender === 'staff'
-                        ? 'ml-auto bg-[#07292a] text-[#f5eedc]'
-                        : 'bg-white border border-[#07292a]/10'
+                        ? 'ml-auto bg-[#4b1d52] text-white'
+                        : 'bg-[#f4eef5] border border-[#4b1d52]/10'
                     }`}
                   >
                     <p className="text-[11px] opacity-70 mb-0.5">{m.senderName}</p>
@@ -525,11 +485,11 @@ export const StaffScreen: React.FC = () => {
                 value={reply}
                 onChange={(e) => setReply(e.target.value)}
                 placeholder={`Reply to Table ${selectedTable}...`}
-                className="flex-1 bg-[#f6f1e7]/70 border border-[#07292a]/15 rounded-lg px-3.5 py-2 text-sm"
+                className="flex-1 bg-white border border-[#4b1d52]/15 rounded-lg px-3.5 py-2 text-sm"
               />
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-[#e9b938] text-[#07292a] font-semibold text-sm flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#4b1d52] text-white font-semibold text-sm flex items-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>Send</span>
@@ -541,6 +501,12 @@ export const StaffScreen: React.FC = () => {
     </div>
   );
 };
+
+const LANES: { title: string; bg: string; has: OrderStatus[] }[] = [
+  { title: 'New', bg: 'bg-[#fff0cc]', has: ['received'] },
+  { title: 'Cooking', bg: 'bg-[#f4eef5]', has: ['accepted', 'preparing'] },
+  { title: 'Ready', bg: 'bg-[#dcf1e5]', has: ['ready'] },
+];
 
 /* ---------------- KITCHEN CHEF SCREEN (Simple Tickets + Sound Alert + Overdue Timer + Sold out toggles) ---------------- */
 export const ChefScreen: React.FC = () => {
@@ -585,16 +551,16 @@ export const ChefScreen: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
-      <div className="max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 space-y-5">
+    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+      <div className="max-w-[1440px] mx-auto grid grid-cols-1 xl:grid-cols-4 gap-6 items-start">
+        <div className="xl:col-span-3 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="font-display text-3xl font-semibold flex items-center gap-2.5">
-                <ChefHat className="w-7 h-7 text-[#07292a]" />
+                <ChefHat className="w-7 h-7 text-[#4b1d52]" />
                 <span>Kitchen tickets</span>
               </h1>
-              <p className="text-sm text-[#5a6a69]">
+              <p className="text-sm text-[#75697a]">
                 {activeTickets.length} active {activeTickets.length === 1 ? 'ticket' : 'tickets'}
               </p>
             </div>
@@ -602,7 +568,7 @@ export const ChefScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setSoundEnabled(!soundEnabled)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#07292a]/15 text-xs font-semibold text-[#07292a] hover:bg-[#07292a] hover:text-[#f5eedc] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#f4eef5] border border-[#4b1d52]/15 text-xs font-semibold text-[#4b1d52] hover:bg-[#4b1d52] hover:text-white transition-colors cursor-pointer"
             >
               {soundEnabled ? (
                 <>
@@ -619,13 +585,18 @@ export const ChefScreen: React.FC = () => {
           </div>
 
           {activeTickets.length === 0 ? (
-            <div className="bg-white border border-[#07292a]/12 rounded-2xl p-10 text-center">
+            <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-10 text-center">
               <p className="font-display text-xl">All caught up</p>
-              <p className="text-sm text-[#5a6a69] mt-1">No pending kitchen tickets right now.</p>
+              <p className="text-sm text-[#75697a] mt-1">No pending kitchen tickets right now.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {activeTickets.map((ticket) => {
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+              {LANES.map((lane) => (
+                <section key={lane.title} className={`rounded-[26px] p-3 space-y-3 ${lane.bg}`}>
+                  <h2 className="text-lg font-bold px-1">
+                    {lane.title} · {activeTickets.filter((o) => lane.has.includes(o.status)).length}
+                  </h2>
+                  {activeTickets.filter((o) => lane.has.includes(o.status)).map((ticket) => {
                 const action = nextAction(ticket.status);
                 const mins = Math.max(1, Math.round((Date.now() - ticket.createdAt) / 60000));
                 const maxPrep = Math.max(
@@ -639,17 +610,16 @@ export const ChefScreen: React.FC = () => {
                 return (
                   <div
                     key={ticket.id}
-                    className={`bg-white rounded-2xl p-5 flex flex-col justify-between shadow-sm border ${
-                      overdue ? 'border-amber-500/70' : 'border-[#07292a]/15'
-                    }`}
+                    className={`bg-white rounded-[22px] p-3 border-2 ${overdue ? 'border-[#c8332b]' : 'border-transparent'}`}
                   >
                     <div>
-                      <div className="flex items-center justify-between pb-3 border-b border-[#07292a]/10">
-                        <div>
-                          <span className="font-display text-lg font-bold text-[#07292a]">
+                      <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-[#4b1d52]/10">
+                        <Plate menuItemId={ticket.items[0]?.menuItemId} name={ticket.items[0]?.name} />
+                        <div className="flex-1">
+                          <span className="font-display text-lg font-bold text-[#4b1d52]">
                             {ticket.label ?? `Table ${ticket.tableNumber}`}
                           </span>
-                          <span className="ml-2 font-mono-nums text-xs text-[#5a6a69]">
+                          <span className="block font-mono-nums text-xs text-[#75697a]">
                             {ticket.kotNumber ? `#${ticket.kotNumber}` : ticket.id}
                           </span>
                         </div>
@@ -659,7 +629,7 @@ export const ChefScreen: React.FC = () => {
                             Overdue · {mins}m
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-mono-nums text-[#5a6a69]">
+                          <span className="inline-flex items-center gap-1 text-xs font-mono-nums text-[#75697a]">
                             <Clock className="w-3.5 h-3.5" />
                             {mins}m / {maxPrep}m
                           </span>
@@ -676,7 +646,7 @@ export const ChefScreen: React.FC = () => {
                               </span>
                               <span className="font-medium">{item.name}</span>
                               {item.customization && (
-                                <p className="text-xs text-[#5a6a69]">{item.customization}</p>
+                                <p className="text-xs text-[#75697a]">{item.customization}</p>
                               )}
                               {item.note && (
                                 <p className="text-xs text-amber-800 mt-0.5">Note: {item.note}</p>
@@ -692,9 +662,9 @@ export const ChefScreen: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#07292a]/10 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-[#07292a]">
-                        {ticket.status}
+                    <div className="pt-3 border-t border-[#4b1d52]/10 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold capitalize text-[#75697a]">
+                        {ticket.status === 'ready' ? 'Waiting for waiter' : ticket.status}
                       </span>
                       <div className="flex gap-2">
                         {ticket.status === 'received' && (
@@ -711,7 +681,7 @@ export const ChefScreen: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setOrderStatus(ticket.id, action.next)}
-                            className="px-4 py-2 rounded-lg bg-[#07292a] hover:bg-[#0d3a3b] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                            className="px-4 py-2 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white text-xs font-semibold cursor-pointer"
                           >
                             {action.label}
                           </button>
@@ -720,18 +690,20 @@ export const ChefScreen: React.FC = () => {
                     </div>
                   </div>
                 );
-              })}
+                  })}
+                </section>
+              ))}
             </div>
           )}
         </div>
 
         {/* Stock & Sold Out Toggles */}
-        {!kitchenScreen && <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
+        {!kitchenScreen && <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-5">
           <h2 className="font-display text-xl font-semibold">Stock &amp; Sold out</h2>
-          <p className="text-xs text-[#5a6a69] mt-1">
+          <p className="text-xs text-[#75697a] mt-1">
             Changes sync immediately to the guest menu book
           </p>
-          <div className="mt-4 divide-y divide-[#07292a]/10">
+          <div className="mt-4 divide-y divide-[#4b1d52]/10">
             {menu.map((item) => (
               <div key={item.id} className="py-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -770,42 +742,66 @@ export const CashierScreen: React.FC = () => {
     setPlatformOrderStatus,
     live,
   } = useRestaurant();
+  const [picked, setPicked] = useState<number | null>(null);
+  const t =
+    tables.find((x) => x.number === picked) ??
+    tables.find((x) => x.billStatus === 'bill_requested') ??
+    tables.find((x) => x.occupied) ??
+    tables[0];
+  const bill = t ? tableBill(t.number) : null;
 
   return (
-    <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
       <div className="max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 space-y-4">
-          <h1 className="font-display text-3xl font-semibold">Cashier billing</h1>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {tables.map((t) => {
-              const bill = tableBill(t.number);
-              return (
-                <div
-                  key={t.number}
-                  className="bg-white border border-[#07292a]/12 rounded-2xl p-5 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-display text-xl font-semibold">Table {t.number}</span>
-                      <span className="text-xs font-semibold capitalize text-[#07292a]">
-                        {t.billStatus.replace('_', ' ')}
-                      </span>
-                    </div>
-                    <p className="font-mono-nums text-2xl font-bold mt-2">
-                      {fmt(bill.total)}
-                    </p>
-                    <p className="text-xs text-[#5a6a69]">
-                      {bill.items.length} unique {bill.items.length === 1 ? 'dish' : 'dishes'}
-                    </p>
-                  </div>
-
-                  {live && <LiveCashierControls tableNumber={t.number} />}
-                  <div className="mt-4 pt-3 border-t border-[#07292a]/10 flex flex-wrap gap-2">
+        <div className="lg:col-span-2 space-y-5">
+          <h1 className="font-display text-3xl font-semibold">Cashier</h1>
+          <div className="grid md:grid-cols-2 gap-6 items-start">
+            <div className="grid grid-cols-3 gap-4 justify-items-center">
+              {tables.map((x) => {
+                const due = tableBill(x.number).total;
+                const asked = x.billStatus === 'bill_requested';
+                return (
+                  <button
+                    key={x.number}
+                    type="button"
+                    aria-pressed={x.number === t?.number}
+                    onClick={() => setPicked(x.number)}
+                    className={`w-24 h-24 rounded-full flex flex-col items-center justify-center cursor-pointer ${
+                      asked ? 'bg-[#f0a500] text-[#231a26]' : x.occupied || due > 0 ? 'bg-[#4b1d52] text-white' : 'bg-[#f4eef5] text-[#231a26]'
+                    } ${x.number === t?.number ? 'ring-4 ring-offset-2 ring-[#4b1d52]' : ''}`}
+                  >
+                    <span className="text-3xl font-extrabold leading-none">{x.number}</span>
+                    <span className="text-xs tabular-nums">{due > 0 ? fmt(due) : x.occupied ? 'Seated' : 'Free'}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {t && bill && (
+              <div className="bg-[#f4eef5] rounded-[28px] p-5">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-2xl font-bold">Table {t.number}</h2>
+                  <span className="text-xs font-semibold capitalize text-[#4b1d52]">{t.billStatus.replace('_', ' ')}</span>
+                </div>
+                <ul className="mt-3 space-y-2">
+                  {bill.items.map((item, n) => (
+                    <li key={n} className="flex items-center gap-3 bg-white rounded-full p-1.5 pr-4 text-sm">
+                      <Plate name={item.name} />
+                      <span className="flex-1 min-w-0 font-semibold">{item.quantity} × {item.name}</span>
+                      <span className="tabular-nums">{fmt(item.price * item.quantity)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 flex justify-between text-2xl font-extrabold">
+                  <span>Total</span>
+                  <span className="tabular-nums">{fmt(bill.total)}</span>
+                </p>
+                {live && <LiveCashierControls key={t.number} tableNumber={t.number} />}
+                <div className="mt-4 flex flex-wrap gap-2">
                     {(t.billStatus === 'bill_requested' || (live && t.billStatus === 'open' && bill.total > 0)) && (
                       <button
                         type="button"
                         onClick={() => approveBill(t.number)}
-                        className="px-3 py-1.5 rounded-lg border border-[#07292a] text-xs font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-[#4b1d52] text-xs font-semibold cursor-pointer"
                       >
                         Approve bill
                       </button>
@@ -814,7 +810,7 @@ export const CashierScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => markTablePaid(t.number)}
-                        className="px-3 py-1.5 rounded-lg bg-[#e9b938] text-[#07292a] text-xs font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#4b1d52] text-white text-xs font-semibold cursor-pointer"
                       >
                         Mark paid
                       </button>
@@ -823,23 +819,22 @@ export const CashierScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => closeAndResetTable(t.number)}
-                        className="px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#4b1d52] text-white text-xs font-semibold cursor-pointer"
                       >
                         Close table
                       </button>
                     )}
-                  </div>
                 </div>
-              );
-            })}
+              </div>
+            )}
           </div>
         </div>
 
         {/* Separate Delivery Orders (never mixed into table bills) */}
         <div className="space-y-4">
-        <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
+        <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-5">
           <h2 className="font-display text-xl font-semibold">Delivery orders</h2>
-          <p className="text-xs text-[#5a6a69] mt-1">
+          <p className="text-xs text-[#75697a] mt-1">
             Tracked separately from dine-in table bills
           </p>
           {live && <DeliveryEntry />}
@@ -847,7 +842,7 @@ export const CashierScreen: React.FC = () => {
             {platformOrders.map((po) => (
               <div
                 key={po.id}
-                className="p-3.5 rounded-xl bg-[#f6f1e7]/70 border border-[#07292a]/10"
+                className="p-3.5 rounded-xl bg-white border border-[#4b1d52]/10"
               >
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span>
@@ -856,11 +851,11 @@ export const CashierScreen: React.FC = () => {
                   <span className="font-mono-nums">{fmt(orderTotal(po.items))}</span>
                 </div>
                 {!live && <p className="text-sm font-medium mt-1">{po.customerName}</p>}
-                <p className="text-xs text-[#5a6a69] mt-0.5">
+                <p className="text-xs text-[#75697a] mt-0.5">
                   {po.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
                 </p>
                 <div className="mt-2.5 flex items-center justify-between">
-                  <span className="text-xs capitalize font-semibold text-[#07292a]">
+                  <span className="text-xs capitalize font-semibold text-[#4b1d52]">
                     {po.status}
                   </span>
                   {(live ? po.status === 'ready' : po.status !== 'served') && (
@@ -992,23 +987,23 @@ const DemoManagerScreen: React.FC = () => {
   const cleanQrOrigin = qrBaseOrigin.trim().replace(/\/+$/, '') || getDefaultQrBaseOrigin();
 
   return (
-    <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
       <div className="max-w-[1240px] mx-auto space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-display text-3xl font-semibold">Manager overview</h1>
-            <p className="text-sm text-[#5a6a69]">
+            <p className="text-sm text-[#75697a]">
               Daily analytics, menu management, scannable table QR codes, and guest loyalty
             </p>
           </div>
 
-          <div className="bg-white border border-[#07292a]/12 rounded-xl px-4 py-2.5 flex items-center gap-3">
-            <Cloud className="w-4 h-4 text-[#07292a]" />
+          <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-xl px-4 py-2.5 flex items-center gap-3">
+            <Cloud className="w-4 h-4 text-[#4b1d52]" />
             <div className="text-xs">
-              <p className="font-semibold text-[#172828]">
+              <p className="font-semibold text-[#231a26]">
                 {user ? `Cloud synced: ${user.email}` : 'Local guest session'}
               </p>
-              <p className="text-[#5a6a69]">
+              <p className="text-[#75697a]">
                 {user ? 'Firestore live updates enabled' : 'Sign in to sync orders & menu'}
               </p>
             </div>
@@ -1016,7 +1011,7 @@ const DemoManagerScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={signOutCloud}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#f6f1e7] hover:bg-[#07292a] hover:text-[#f5eedc] text-xs font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-[#4b1d52] hover:text-white text-xs font-semibold cursor-pointer transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Sign out</span>
@@ -1025,7 +1020,7 @@ const DemoManagerScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={signInCloud}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] hover:bg-[#0d3a3b] text-xs font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#4b1d52] text-white hover:bg-[#381540] text-xs font-semibold cursor-pointer transition-colors"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Google Sync</span>
@@ -1036,28 +1031,28 @@ const DemoManagerScreen: React.FC = () => {
 
         {/* KPI Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-[#07292a]/12 rounded-xl p-5">
-            <span className="text-xs text-[#5a6a69]">Dine-in order value</span>
+          <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-xl p-5">
+            <span className="text-xs text-[#75697a]">Dine-in order value</span>
             <p className="font-mono-nums text-2xl font-bold mt-1">{fmt(dineInRevenue)}</p>
           </div>
-          <div className="bg-white border border-[#07292a]/12 rounded-xl p-5">
-            <span className="text-xs text-[#5a6a69]">Delivery order value</span>
+          <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-xl p-5">
+            <span className="text-xs text-[#75697a]">Delivery order value</span>
             <p className="font-mono-nums text-2xl font-bold mt-1">{fmt(deliveryRevenue)}</p>
           </div>
-          <div className="bg-white border border-[#07292a]/12 rounded-xl p-5">
-            <span className="text-xs text-[#5a6a69]">Occupied tables</span>
+          <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-xl p-5">
+            <span className="text-xs text-[#75697a]">Occupied tables</span>
             <p className="font-mono-nums text-2xl font-bold mt-1">
               {tables.filter((t) => t.occupied).length} / {tables.length}
             </p>
           </div>
-          <div className="bg-white border border-[#07292a]/12 rounded-xl p-5">
-            <span className="text-xs text-[#5a6a69]">GST rate</span>
+          <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-xl p-5">
+            <span className="text-xs text-[#75697a]">GST rate</span>
             <div className="flex items-center gap-2 mt-1">
               <span className="font-mono-nums text-2xl font-bold">{gstRate}%</span>
               <button
                 type="button"
                 onClick={() => setGstRate(gstRate === 5 ? 12 : 5)}
-                className="text-xs underline cursor-pointer text-[#07292a]"
+                className="text-xs underline cursor-pointer text-[#4b1d52]"
               >
                 Toggle {gstRate === 5 ? '12%' : '5%'}
               </button>
@@ -1066,20 +1061,20 @@ const DemoManagerScreen: React.FC = () => {
         </div>
 
         {/* Table-Wise Scannable QR Codes (Primary Manager Setup) */}
-        <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6 space-y-5">
+        <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="font-display text-2xl font-semibold flex items-center gap-2">
-                <QrCode className="w-5 h-5 text-[#07292a]" />
+                <QrCode className="w-5 h-5 text-[#4b1d52]" />
                 <span>Table-wise QR codes (Customer View)</span>
               </h2>
-              <p className="text-xs text-[#5a6a69] mt-1">
+              <p className="text-xs text-[#75697a] mt-1">
                 Scan any table QR from a phone on the same Wi-Fi — it opens only that table&apos;s Customer View.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2 bg-[#f6f1e7] border border-[#07292a]/15 rounded-lg px-3 py-1.5 text-xs">
-                <span className="font-semibold text-[#5a6a69]">QR URL:</span>
+              <label className="flex items-center gap-2 bg-white border border-[#4b1d52]/15 rounded-lg px-3 py-1.5 text-xs">
+                <span className="font-semibold text-[#75697a]">QR URL:</span>
                 <input
                   type="text"
                   value={qrBaseOrigin}
@@ -1087,13 +1082,13 @@ const DemoManagerScreen: React.FC = () => {
                     setCustomQrEdited(true);
                     setQrBaseOrigin(e.target.value);
                   }}
-                  className="bg-transparent font-mono-nums text-[#07292a] w-52 focus:outline-none"
+                  className="bg-transparent font-mono-nums text-[#4b1d52] w-52 focus:outline-none"
                 />
               </label>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#07292a]/15 text-xs font-semibold hover:bg-[#07292a] hover:text-[#f5eedc] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#4b1d52]/15 text-xs font-semibold hover:bg-[#4b1d52] hover:text-white transition-colors cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print QR sheet</span>
@@ -1107,21 +1102,21 @@ const DemoManagerScreen: React.FC = () => {
               return (
                 <div
                   key={t.number}
-                  className="p-3.5 rounded-xl bg-[#f6f1e7]/70 border border-[#07292a]/12 flex flex-col items-center text-center gap-2"
+                  className="p-3.5 rounded-xl bg-white border border-[#4b1d52]/12 flex flex-col items-center text-center gap-2"
                 >
-                  <div className="bg-white p-2 rounded-lg border border-[#07292a]/10">
+                  <div className="bg-[#f4eef5] p-2 rounded-lg border border-[#4b1d52]/10">
                     <QRCodeSVG
                       value={tableUrl}
                       size={104}
                       bgColor="#ffffff"
-                      fgColor="#07292a"
+                      fgColor="#4b1d52"
                       level="M"
                       marginSize={2}
                     />
                   </div>
                   <div>
                     <p className="text-sm font-semibold">Table {t.number}</p>
-                    <p className="font-mono-nums text-[11px] text-[#5a6a69]">
+                    <p className="font-mono-nums text-[11px] text-[#75697a]">
                       {t.seats} seats · {t.qrToken}
                     </p>
                   </div>
@@ -1129,7 +1124,7 @@ const DemoManagerScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => window.open(tableUrl, '_blank', 'noopener,noreferrer')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#07292a] text-[#f5eedc] text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#4b1d52] text-white text-[11px] font-semibold cursor-pointer"
                     >
                       <ExternalLink className="w-3 h-3" />
                       <span>Open</span>
@@ -1138,7 +1133,7 @@ const DemoManagerScreen: React.FC = () => {
                       type="button"
                       aria-label={`Rotate QR token for table ${t.number}`}
                       onClick={() => rotateQrToken(t.number)}
-                      className="p-1 rounded hover:bg-[#07292a]/10 cursor-pointer"
+                      className="p-1 rounded hover:bg-[#4b1d52]/10 cursor-pointer"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                     </button>
@@ -1148,27 +1143,27 @@ const DemoManagerScreen: React.FC = () => {
             })}
 
             {/* Reception / Self Check-in QR */}
-            <div className="p-3.5 rounded-xl bg-[#07292a] text-[#f5eedc] border border-[#e9b938]/50 flex flex-col items-center text-center gap-2">
+            <div className="p-3.5 rounded-xl bg-[#4b1d52] text-white border border-[#f0a500]/50 flex flex-col items-center text-center gap-2">
               <div className="bg-white p-2 rounded-lg">
                 <QRCodeSVG
                   value={`${cleanQrOrigin}/?checkin=1`}
                   size={104}
                   bgColor="#ffffff"
-                  fgColor="#07292a"
+                  fgColor="#4b1d52"
                   level="M"
                   marginSize={2}
                 />
               </div>
               <div>
-                <p className="text-sm font-semibold text-[#e9b938]">Check-in QR</p>
-                <p className="text-[11px] text-[#f5eedc]/75">Pick any free table</p>
+                <p className="text-sm font-semibold text-[#4b1d52]">Check-in QR</p>
+                <p className="text-[11px] text-white/75">Pick any free table</p>
               </div>
               <button
                 type="button"
                 onClick={() =>
                   window.open(`${cleanQrOrigin}/?checkin=1`, '_blank', 'noopener,noreferrer')
                 }
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#e9b938] text-[#07292a] text-[11px] font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#4b1d52] text-white text-[11px] font-semibold cursor-pointer"
               >
                 <ExternalLink className="w-3 h-3" />
                 <span>Open</span>
@@ -1179,9 +1174,9 @@ const DemoManagerScreen: React.FC = () => {
 
         {/* Daily Sales & Top-Dishes Analytics */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6 space-y-4">
+          <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-6 space-y-4">
             <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-[#07292a]" />
+              <BarChart3 className="w-5 h-5 text-[#4b1d52]" />
               <span>Channel split</span>
             </h2>
             <div className="space-y-3">
@@ -1192,9 +1187,9 @@ const DemoManagerScreen: React.FC = () => {
                     {fmt(dineInRevenue)} ({dineInPct}%)
                   </span>
                 </div>
-                <div className="h-2.5 rounded-full bg-[#f6f1e7] overflow-hidden">
+                <div className="h-2.5 rounded-full bg-white overflow-hidden">
                   <div
-                    className="h-full bg-[#07292a] rounded-full"
+                    className="h-full bg-[#4b1d52] rounded-full"
                     style={{ width: `${dineInPct}%` }}
                   />
                 </div>
@@ -1206,27 +1201,27 @@ const DemoManagerScreen: React.FC = () => {
                     {fmt(deliveryRevenue)} ({deliveryPct}%)
                   </span>
                 </div>
-                <div className="h-2.5 rounded-full bg-[#f6f1e7] overflow-hidden">
+                <div className="h-2.5 rounded-full bg-white overflow-hidden">
                   <div
-                    className="h-full bg-[#e9b938] rounded-full"
+                    className="h-full bg-[#f0a500] rounded-full"
                     style={{ width: `${deliveryPct}%` }}
                   />
                 </div>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[#07292a]/10">
-              <p className="text-xs font-semibold text-[#5a6a69] mb-3">Busiest service hours</p>
+            <div className="pt-3 border-t border-[#4b1d52]/10">
+              <p className="text-xs font-semibold text-[#75697a] mb-3">Busiest service hours</p>
               <div className="flex items-end justify-between gap-2 h-24">
                 {hourlySlots.map((slot) => (
                   <div key={slot.label} className="flex-1 flex flex-col items-center gap-1.5">
-                    <div className="w-full bg-[#f6f1e7] rounded-t-md h-16 flex items-end overflow-hidden">
+                    <div className="w-full bg-white rounded-t-md h-16 flex items-end overflow-hidden">
                       <div
-                        className="w-full bg-[#07292a] rounded-t-md transition-all"
+                        className="w-full bg-[#4b1d52] rounded-t-md transition-all"
                         style={{ height: `${slot.pct}%` }}
                       />
                     </div>
-                    <span className="text-[10px] font-mono-nums text-[#5a6a69]">
+                    <span className="text-[10px] font-mono-nums text-[#75697a]">
                       {slot.label}
                     </span>
                   </div>
@@ -1235,52 +1230,44 @@ const DemoManagerScreen: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6">
+          <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold">Top-selling dishes</h2>
-            <p className="text-xs text-[#5a6a69] mt-0.5">Live order volume across tables &amp; delivery</p>
+            <p className="text-xs text-[#75697a] mt-0.5">Live order volume across tables &amp; delivery</p>
             {topDishes.length === 0 ? (
-              <p className="text-sm text-[#5a6a69] mt-4">No orders placed yet.</p>
+              <p className="text-sm text-[#75697a] mt-4">No orders placed yet.</p>
             ) : (
-              <div className="mt-4 divide-y divide-[#07292a]/10">
-                {topDishes.map((d, idx) => (
-                  <div key={d.name} className="py-2.5 flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono-nums text-xs font-bold w-5 text-[#5a6a69]">
-                        #{idx + 1}
-                      </span>
-                      <span className="font-medium truncate">{d.name}</span>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className="font-mono-nums text-xs font-semibold text-[#07292a]">
-                        {d.qty} sold · {fmt(d.rev)}
-                      </span>
-                    </div>
-                  </div>
+              <ol className="mt-4 grid grid-cols-2 gap-3">
+                {topDishes.map((d) => (
+                  <li key={d.name} className="bg-white rounded-[22px] p-3 flex flex-col items-center text-center">
+                    <Plate name={d.name} />
+                    <span className="mt-1 text-sm font-bold">{d.name}</span>
+                    <span className="text-xs text-[#75697a] tabular-nums">{d.qty} sold · {fmt(d.rev)}</span>
+                  </li>
                 ))}
-              </div>
+              </ol>
             )}
           </div>
 
-          <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6">
+          <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-6">
             <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-              <Award className="w-5 h-5 text-[#d8a728]" />
+              <Award className="w-5 h-5 text-[#f0a500]" />
               <span>Loyalty members</span>
             </h2>
-            <p className="text-xs text-[#5a6a69] mt-0.5">
+            <p className="text-xs text-[#75697a] mt-0.5">
               {loyaltyMembers.length} enrolled {loyaltyMembers.length === 1 ? 'guest' : 'guests'}
             </p>
-            <div className="mt-4 max-h-56 overflow-y-auto divide-y divide-[#07292a]/10">
+            <div className="mt-4 max-h-56 overflow-y-auto divide-y divide-[#4b1d52]/10">
               {loyaltyMembers.map((m) => (
                 <div key={m.id} className="py-2.5 flex items-start justify-between gap-2 text-sm">
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{m.name}</p>
-                    <p className="font-mono-nums text-xs text-[#5a6a69]">{m.phone}</p>
+                    <p className="font-mono-nums text-xs text-[#75697a]">{m.phone}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-mono-nums text-xs font-bold text-[#07292a]">
+                    <p className="font-mono-nums text-xs font-bold text-[#4b1d52]">
                       {m.points} pts
                     </p>
-                    <p className="text-[11px] text-[#5a6a69]">{m.visits} visits</p>
+                    <p className="text-[11px] text-[#75697a]">{m.visits} visits</p>
                   </div>
                 </div>
               ))}
@@ -1290,7 +1277,7 @@ const DemoManagerScreen: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Add Dish + Availability */}
-          <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6 space-y-5">
+          <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-6 space-y-5">
             <h2 className="font-display text-xl font-semibold">Menu &amp; stock</h2>
             <form onSubmit={handleAddDish} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <input
@@ -1298,19 +1285,19 @@ const DemoManagerScreen: React.FC = () => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Dish name"
-                className="col-span-2 bg-[#f6f1e7]/60 border border-[#07292a]/15 rounded-lg px-3 py-2 text-sm"
+                className="col-span-2 bg-white border border-[#4b1d52]/15 rounded-lg px-3 py-2 text-sm"
               />
               <input
                 type="number"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="Price"
-                className="bg-[#f6f1e7]/60 border border-[#07292a]/15 rounded-lg px-3 py-2 text-sm font-mono-nums"
+                className="bg-white border border-[#4b1d52]/15 rounded-lg px-3 py-2 text-sm font-mono-nums"
               />
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as Category)}
-                className="bg-[#f6f1e7]/60 border border-[#07292a]/15 rounded-lg px-2 py-2 text-sm"
+                className="bg-white border border-[#4b1d52]/15 rounded-lg px-2 py-2 text-sm"
               >
                 <option value="Drinks">Drinks</option>
                 <option value="Meals">Meals</option>
@@ -1327,7 +1314,7 @@ const DemoManagerScreen: React.FC = () => {
                 </label>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#4b1d52] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add dish</span>
@@ -1335,13 +1322,13 @@ const DemoManagerScreen: React.FC = () => {
               </div>
             </form>
 
-            <div className="max-h-60 overflow-y-auto divide-y divide-[#07292a]/10">
+            <div className="max-h-60 overflow-y-auto divide-y divide-[#4b1d52]/10">
               {menu.map((item) => (
                 <div key={item.id} className="py-2 flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
                     <VegBadge veg={item.veg} />
                     <span className="font-medium">{item.name}</span>
-                    <span className="font-mono-nums text-xs text-[#5a6a69]">
+                    <span className="font-mono-nums text-xs text-[#75697a]">
                       {fmt(item.price)}
                     </span>
                   </div>
@@ -1363,10 +1350,10 @@ const DemoManagerScreen: React.FC = () => {
 
           {/* Recent Guest Feedback */}
           <div className="space-y-6">
-            <div className="bg-white border border-[#07292a]/12 rounded-2xl p-6">
+            <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-6">
               <h2 className="font-display text-xl font-semibold">Recent guest feedback</h2>
               {feedbacks.length === 0 ? (
-                <p className="text-sm text-[#5a6a69] mt-2">
+                <p className="text-sm text-[#75697a] mt-2">
                   Guest ratings submitted after checkout appear here.
                 </p>
               ) : (
@@ -1374,15 +1361,15 @@ const DemoManagerScreen: React.FC = () => {
                   {feedbacks.map((fb) => (
                     <div
                       key={fb.id}
-                      className="p-3 rounded-xl bg-[#f6f1e7]/70 border border-[#07292a]/10 text-sm"
+                      className="p-3 rounded-xl bg-white border border-[#4b1d52]/10 text-sm"
                     >
                       <div className="flex items-center justify-between font-semibold">
                         <span>
                           {fb.guestName} · Table {fb.tableNumber}
                         </span>
-                        <span className="font-mono-nums text-[#d8a728]">{fb.rating} / 5</span>
+                        <span className="font-mono-nums text-[#f0a500]">{fb.rating} / 5</span>
                       </div>
-                      {fb.comment && <p className="text-xs text-[#5a6a69] mt-1">{fb.comment}</p>}
+                      {fb.comment && <p className="text-xs text-[#75697a] mt-1">{fb.comment}</p>}
                     </div>
                   ))}
                 </div>

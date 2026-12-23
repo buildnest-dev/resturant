@@ -16,12 +16,13 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'settings', label: 'Settings' },
 ];
 
-const card = 'bg-white border border-[#07292a]/12 rounded-2xl p-5';
-const input = 'rounded-lg border border-[#07292a]/20 px-3 py-2 text-sm bg-white';
-const btn = 'px-3 py-1.5 rounded-lg border border-[#07292a] text-xs font-semibold cursor-pointer hover:bg-[#07292a] hover:text-[#f5eedc]';
-const btnPrimary = 'px-4 py-2 rounded-lg bg-[#07292a] text-[#f5eedc] text-sm font-semibold cursor-pointer disabled:opacity-50';
+const card = 'bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-5';
+const input = 'rounded-lg border border-[#4b1d52]/20 px-3 py-2 text-sm bg-[#f4eef5]';
+const btn = 'px-3 py-1.5 rounded-lg border border-[#4b1d52] text-xs font-semibold cursor-pointer hover:bg-[#4b1d52] hover:text-white';
+const btnPrimary = 'px-4 py-2 rounded-lg bg-[#4b1d52] text-white text-sm font-semibold cursor-pointer disabled:opacity-50';
 const paise = (p: number) => fmt(p / 100);
 const CHANNEL: Record<string, string> = { dine_in: 'Dine-in', zomato: 'Zomato', swiggy: 'Swiggy', direct: 'Direct' };
+import { DishPhoto } from '../components/DishPhoto';
 
 function useNotice() {
   const [text, setText] = useState<string | null>(null);
@@ -31,11 +32,11 @@ function useNotice() {
 export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
   const [tab, setTab] = useState<Tab>('today');
   return (
-    <div className="bg-[#f6f1e7] text-[#172828] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
       <div className="max-w-[1240px] mx-auto space-y-6">
         <div>
           <h1 className="font-display text-3xl font-semibold">Manager overview</h1>
-          <p className="text-sm text-[#5a6a69]">Sales, menu, tables, team and settings for your restaurant.</p>
+          <p className="text-sm text-[#75697a]">Sales, menu, tables, team and settings for your restaurant.</p>
         </div>
         <div role="tablist" className="flex flex-wrap gap-2">
           {TABS.map((t) => (
@@ -44,7 +45,7 @@ export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${tab === t.id ? 'bg-[#07292a] text-[#f5eedc]' : 'bg-white border border-[#07292a]/15'}`}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${tab === t.id ? 'bg-[#4b1d52] text-white' : 'bg-[#f4eef5] border border-[#4b1d52]/15'}`}
             >
               {t.label}
             </button>
@@ -74,9 +75,9 @@ const SetupBanner: React.FC<{ slug: string }> = ({ slug }) => {
   if (!list || list.status === 'live') return null;
   const ready = list.items.every((i) => i.done);
   return (
-    <div className={`${card} border-[#e9b938]`} role="region" aria-label="Setup checklist">
+    <div className={`${card} border-[#f0a500]`} role="region" aria-label="Setup checklist">
       <h2 className="font-display text-xl font-semibold">Guests cannot order yet</h2>
-      <p className="text-sm text-[#5a6a69]">Finish these steps, then open your restaurant to guests.</p>
+      <p className="text-sm text-[#75697a]">Finish these steps, then open your restaurant to guests.</p>
       <ul className="mt-3 space-y-1 text-sm">
         {list.items.map((i) => (
           <li key={i.key}>{i.done ? 'Done' : 'To do'}: {i.label}</li>
@@ -93,10 +94,11 @@ const SetupBanner: React.FC<{ slug: string }> = ({ slug }) => {
 /* ---------------- Today ---------------- */
 const TodayPanel: React.FC<{ slug: string }> = ({ slug }) => {
   const r = useQuery(api.reports.today, { hostSlug: slug });
+  const menu = useMenu(slug);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const rows = useQuery(api.reports.range, from && to ? { hostSlug: slug, from, to } : 'skip');
-  if (!r) return <p className="text-sm text-[#5a6a69]">Loading…</p>;
+  if (!r) return <p className="text-sm text-[#75697a]">Loading…</p>;
   const maxHour = Math.max(1, ...r.hourly);
   const total = Math.max(1, r.byChannel.reduce((s, c) => s + c.salesPaise, 0));
 
@@ -120,55 +122,59 @@ const TodayPanel: React.FC<{ slug: string }> = ({ slug }) => {
           ['Average bill', paise(r.avgTicketPaise)],
           ['GST collected', paise(r.gstPaise)],
           ['Tables in use', `${r.openTables} of ${r.totalTables}`],
-        ].map(([label, value]) => (
-          <div key={label} className={card}>
-            <p className="text-xs text-[#5a6a69]">{label}</p>
-            <p className="font-mono-nums text-2xl font-bold mt-1">{value}</p>
+        ].map(([label, value], i) => (
+          <div key={label} className={i === 0 ? 'bg-[#4b1d52] text-white rounded-[26px] p-5 col-span-2 lg:col-span-1' : 'bg-[#f4eef5] rounded-[26px] p-5'}>
+            <p className="text-xs opacity-70">{label}</p>
+            <p className="font-mono-nums text-3xl font-extrabold mt-1">{value}</p>
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div>
+        <h2 className="text-xl font-bold mb-3">Selling most today</h2>
+        {r.topItems.length === 0 ? <p className="text-sm text-[#75697a]">Nothing sold yet.</p> : (
+          <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {r.topItems.slice(0, 5).map((d) => (
+              <li key={d.name} className="bg-[#f4eef5] rounded-[26px] p-4 flex flex-col items-center text-center">
+                <DishPhoto src={menu?.items.find((m) => m.name === d.name)?.image ?? undefined} alt={d.name} rounded="rounded-full" className="w-24 h-24 overflow-hidden border-4 border-white [&_span]:hidden" />
+                <span className="mt-2 text-sm font-bold">{d.name}</span>
+                <span className="text-xs text-[#75697a] tabular-nums">{d.qty} sold · {paise(d.salesPaise)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className={card}>
           <h2 className="font-display text-xl font-semibold">Where orders come from</h2>
-          {r.byChannel.length === 0 ? <p className="text-sm text-[#5a6a69] mt-3">No orders yet today.</p> : (
+          {r.byChannel.length === 0 ? <p className="text-sm text-[#75697a] mt-3">No orders yet today.</p> : (
             <ul className="mt-3 space-y-3">
               {r.byChannel.map((c) => (
                 <li key={c.channel}>
                   <div className="flex justify-between text-sm"><span>{CHANNEL[c.channel] ?? c.channel}</span><span className="font-mono-nums">{paise(c.salesPaise)} · {c.orders}</span></div>
-                  <div className="h-2 rounded bg-[#07292a]/10 mt-1"><div className="h-2 rounded bg-[#07292a]" style={{ width: `${Math.round((c.salesPaise / total) * 100)}%` }} /></div>
+                  <div className="h-2 rounded bg-[#4b1d52]/10 mt-1"><div className="h-2 rounded bg-[#4b1d52]" style={{ width: `${Math.round((c.salesPaise / total) * 100)}%` }} /></div>
                 </li>
               ))}
             </ul>
           )}
         </div>
         <div className={card}>
-          <h2 className="font-display text-xl font-semibold">Top dishes</h2>
-          {r.topItems.length === 0 ? <p className="text-sm text-[#5a6a69] mt-3">Nothing sold yet.</p> : (
-            <ol className="mt-3 space-y-2 text-sm">
-              {r.topItems.slice(0, 5).map((d, i) => (
-                <li key={d.name} className="flex justify-between"><span>{i + 1}. {d.name}</span><span className="font-mono-nums">{d.qty} sold · {paise(d.salesPaise)}</span></li>
-              ))}
-            </ol>
-          )}
-        </div>
-        <div className={card}>
           <h2 className="font-display text-xl font-semibold">Busy hours</h2>
           <div className="mt-3 flex items-end gap-0.5 h-24" aria-label="Orders per hour">
             {r.hourly.map((n, h) => (
-              <div key={h} title={`${h}:00 · ${n} orders`} className="flex-1 bg-[#e9b938] rounded-t" style={{ height: `${Math.max(4, Math.round((n / maxHour) * 100))}%`, opacity: n ? 1 : 0.25 }} />
+              <div key={h} title={`${h}:00 · ${n} orders`} className="flex-1 bg-[#f0a500] rounded-t" style={{ height: `${Math.max(4, Math.round((n / maxHour) * 100))}%`, opacity: n ? 1 : 0.25 }} />
             ))}
           </div>
-          <p className="text-xs text-[#5a6a69] mt-2">Average kitchen time {r.avgPrepMinutes} min · {r.feedbackCount ? `Rating ${r.feedbackAvg} from ${r.feedbackCount}` : 'No ratings yet'}</p>
+          <p className="text-xs text-[#75697a] mt-2">Average kitchen time {r.avgPrepMinutes} min · {r.feedbackCount ? `Rating ${r.feedbackAvg} from ${r.feedbackCount}` : 'No ratings yet'}</p>
         </div>
       </div>
       <div className={card}>
         <h2 className="font-display text-xl font-semibold">Download past sales</h2>
-        <p className="text-xs text-[#5a6a69]">Days are saved every night at 4 AM. Pick up to 3 months.</p>
+        <p className="text-xs text-[#75697a]">Days are saved every night at 4 AM. Pick up to 3 months.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} className={input} />
           <input type="date" aria-label="To date" value={to} onChange={(e) => setTo(e.target.value)} className={input} />
           <button className={btnPrimary} disabled={!rows || rows.length === 0} onClick={downloadCsv}>Download CSV</button>
-          {from && to && rows && <span className="text-xs text-[#5a6a69]">{rows.length} saved days</span>}
+          {from && to && rows && <span className="text-xs text-[#75697a]">{rows.length} saved days</span>}
         </div>
       </div>
     </div>
@@ -188,7 +194,7 @@ const MenuPanel: React.FC<{ slug: string }> = ({ slug }) => {
   const setSoldOut = useMutation(api.menu.setSoldOut);
   const n = useNotice();
   const [editing, setEditing] = useState<Dish | 'new' | null>(null);
-  if (!data) return <p className="text-sm text-[#5a6a69]">Loading…</p>;
+  if (!data) return <p className="text-sm text-[#75697a]">Loading…</p>;
 
   const save = async (f: { name: string; description: string; price: string; category: string; veg: boolean; allergens: string[]; prep: string; bestseller: boolean; active: boolean }, file: File | null) => {
     try {
@@ -227,10 +233,10 @@ const MenuPanel: React.FC<{ slug: string }> = ({ slug }) => {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
         {data.items.map((d) => (
           <div key={d.id} className={`${card} flex gap-3 ${d.active ? '' : 'opacity-60'}`}>
-            {d.image ? <img src={d.image} alt="" className="w-16 h-16 rounded-lg object-cover" /> : <div className="w-16 h-16 rounded-lg bg-[#07292a]/10" />}
+            {d.image ? <img src={d.image} alt="" className="w-16 h-16 rounded-lg object-cover" /> : <div className="w-16 h-16 rounded-lg bg-[#4b1d52]/10" />}
             <div className="flex-1 min-w-0">
               <p className="font-semibold truncate">{d.name}</p>
-              <p className="text-xs text-[#5a6a69]">{d.category} · {paise(d.pricePaise)} · {d.veg ? 'Veg' : 'Non-veg'}{d.active ? '' : ' · Hidden'}</p>
+              <p className="text-xs text-[#75697a]">{d.category} · {paise(d.pricePaise)} · {d.veg ? 'Veg' : 'Non-veg'}{d.active ? '' : ' · Hidden'}</p>
               <div className="mt-2 flex gap-2">
                 <button className={btn} onClick={() => setEditing(d)}>Edit</button>
                 <button className={btn} onClick={() => setSoldOut({ hostSlug: slug, itemId: d.id as Id<'menuItems'>, soldOut: !d.soldOut }).catch(n.fail)}>{d.soldOut ? 'Mark available' : 'Mark sold out'}</button>
@@ -279,7 +285,7 @@ const TablesPanel: React.FC<{ slug: string }> = ({ slug }) => {
   const rotate = useMutation(api.tables.rotateQr);
   const n = useNotice();
   const [seats, setSeats] = useState('4');
-  if (!floor) return <p className="text-sm text-[#5a6a69]">Loading…</p>;
+  if (!floor) return <p className="text-sm text-[#75697a]">Loading…</p>;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 print:hidden">
@@ -289,13 +295,13 @@ const TablesPanel: React.FC<{ slug: string }> = ({ slug }) => {
         <button className={btn} onClick={() => window.print()}>Print QR sheet</button>
       </div>
       {n.text && <p role="status" className="text-sm print:hidden">{n.text}</p>}
-      <p className="text-xs text-[#5a6a69] print:hidden">Each code opens only its own table. If a code is shared or stolen, make a new one and reprint it.</p>
+      <p className="text-xs text-[#75697a] print:hidden">Each code opens only its own table. If a code is shared or stolen, make a new one and reprint it.</p>
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         {floor.map((t) => (
           <div key={t.number} className={`${card} text-center`}>
-            {t.qrToken && <QRCodeSVG value={guestQrUrl(slug, t.qrToken)} size={140} level="M" fgColor="#07292a" className="mx-auto" />}
+            {t.qrToken && <QRCodeSVG value={guestQrUrl(slug, t.qrToken)} size={140} level="M" fgColor="#4b1d52" className="mx-auto" />}
             <p className="font-display text-lg font-semibold mt-2">Table {t.number}</p>
-            <p className="text-xs text-[#5a6a69]">{t.seats} seats{t.occupied ? ' · in use' : ''}</p>
+            <p className="text-xs text-[#75697a]">{t.seats} seats{t.occupied ? ' · in use' : ''}</p>
             <div className="mt-2 flex justify-center gap-2 print:hidden">
               <button className={btn} onClick={() => rotate({ hostSlug: slug, tableNumber: t.number }).then(() => n.say(`New code made for table ${t.number}. Print it.`)).catch(n.fail)}>New code</button>
               <button className={btn} onClick={() => update({ hostSlug: slug, tableNumber: t.number, seats: t.seats, label: t.label, active: false }).catch(n.fail)}>Switch off</button>
@@ -319,7 +325,7 @@ const KitchenScreens: React.FC<{ slug: string }> = ({ slug }) => {
     <div className={`${card} space-y-3 text-sm`}>
       <div>
         <h2 className="font-display text-xl font-semibold">Kitchen screens</h2>
-        <p className="text-[#5a6a69]">A tablet on the kitchen wall that shows only the order queue. Open /kitchen on it and type the code.</p>
+        <p className="text-[#75697a]">A tablet on the kitchen wall that shows only the order queue. Open /kitchen on it and type the code.</p>
       </div>
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); n.say(null); create({ hostSlug: slug, label }).then((r) => { setMade(r); setLabel(''); }).catch(n.fail); }}>
         <label className="flex flex-col gap-1">Screen name<input className={input} required maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
@@ -327,7 +333,7 @@ const KitchenScreens: React.FC<{ slug: string }> = ({ slug }) => {
       </form>
       {made && <p role="status">Code for {made.label}: <b className="font-mono-nums text-lg tracking-widest">{made.code}</b> (10 minutes, one use)</p>}
       {n.text && <p role="alert">{n.text}</p>}
-      <ul className="divide-y divide-[#07292a]/10">
+      <ul className="divide-y divide-[#4b1d52]/10">
         {screens?.map((s) => (
           <li key={s.id} className="py-2 flex items-center justify-between gap-3">
             <span>{s.label} · {s.paired ? 'paired' : 'waiting for the code'}</span>
@@ -349,7 +355,7 @@ const TeamPanel: React.FC<{ slug: string }> = ({ slug }) => {
   const [name, setName] = useState('');
   const [role, setRole] = useState<'waiter' | 'kitchen' | 'cashier' | 'manager'>('waiter');
   const [code, setCode] = useState<{ staffId: string; setupCode: string } | null>(null);
-  if (!staff) return <p className="text-sm text-[#5a6a69]">Loading…</p>;
+  if (!staff) return <p className="text-sm text-[#75697a]">Loading…</p>;
   return (
     <div className="space-y-4">
       <form className={`${card} flex flex-wrap items-end gap-3`} onSubmit={(e) => { e.preventDefault(); add({ hostSlug: slug, name, role }).then((r) => { setCode(r); setName(''); }).catch(n.fail); }}>
@@ -362,17 +368,17 @@ const TeamPanel: React.FC<{ slug: string }> = ({ slug }) => {
         <button className={btnPrimary}>Add person</button>
       </form>
       {code && (
-        <div role="status" className="bg-[#e9b938]/25 border border-[#e9b938] rounded-xl p-4 text-sm">
+        <div role="status" className="bg-[#f0a500]/25 border border-[#f0a500] rounded-xl p-4 text-sm">
           Staff ID <b className="font-mono-nums">{code.staffId}</b>, setup code <b className="font-mono-nums tracking-widest">{code.setupCode}</b>. It works once and for 24 hours. Give it to them now; it is not shown again.
           <button className="ml-3 underline cursor-pointer" onClick={() => setCode(null)}>Done</button>
         </div>
       )}
       {n.text && <p role="status" className="text-sm">{n.text}</p>}
-      <div className={`${card} divide-y divide-[#07292a]/10`}>
+      <div className={`${card} divide-y divide-[#4b1d52]/10`}>
         {staff.map((s) => (
           <div key={s.id} className={`py-3 flex flex-wrap items-center gap-3 text-sm ${s.active ? '' : 'opacity-50'}`}>
             <span className="font-mono-nums font-bold w-12">{s.staffId}</span>
-            <span className="flex-1 min-w-[8rem]">{s.name} <span className="text-[#5a6a69]">· {s.role}{!s.active ? ' · inactive' : s.locked ? ' · locked' : (s.role === 'owner' ? s.setupPending : !s.hasPin) ? ' · setup pending' : ''}</span></span>
+            <span className="flex-1 min-w-[8rem]">{s.name} <span className="text-[#75697a]">· {s.role}{!s.active ? ' · inactive' : s.locked ? ' · locked' : (s.role === 'owner' ? s.setupPending : !s.hasPin) ? ' · setup pending' : ''}</span></span>
             {s.active && s.role !== 'owner' && (
               <div className="flex gap-2">
                 <button className={btn} onClick={() => reset({ hostSlug: slug, id: s.id }).then((r) => setCode(r)).catch(n.fail)}>New setup code</button>
@@ -393,7 +399,7 @@ const SettingsPanel: React.FC<{ slug: string }> = ({ slug }) => {
   const saveSettings = useMutation(api.restaurants.updateSettings);
   const saveProfile = useMutation(api.restaurants.updateProfile);
   const n = useNotice();
-  if (!data) return <p className="text-sm text-[#5a6a69]">Loading…</p>;
+  if (!data) return <p className="text-sm text-[#75697a]">Loading…</p>;
   return <SettingsForms key={JSON.stringify(data)} slug={slug} data={data} saveSettings={saveSettings} saveProfile={saveProfile} n={n} />;
 };
 
@@ -443,9 +449,9 @@ const SettingsForms: React.FC<{ slug: string; data: NonNullable<ReturnType<typeo
         <label className="flex items-center gap-2"><input type="checkbox" checked={t.include} onChange={(e) => setT({ ...t, include: e.target.checked })} />Menu prices already include GST</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={t.round} onChange={(e) => setT({ ...t, round: e.target.checked })} />Round each bill to the nearest rupee</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={t.seated} onChange={(e) => setT({ ...t, seated: e.target.checked })} />Guests can order only after a waiter opens their table</label>
-        <hr className="border-[#07292a]/10" />
+        <hr className="border-[#4b1d52]/10" />
         {timers.map(([k, label, hint]) => (
-          <label key={k} className="flex flex-col gap-1">{label}<input className={`${input} w-32`} inputMode="numeric" value={t[k] as string} onChange={(e) => setT({ ...t, [k]: e.target.value })} /><span className="text-xs text-[#5a6a69]">{hint}</span></label>
+          <label key={k} className="flex flex-col gap-1">{label}<input className={`${input} w-32`} inputMode="numeric" value={t[k] as string} onChange={(e) => setT({ ...t, [k]: e.target.value })} /><span className="text-xs text-[#75697a]">{hint}</span></label>
         ))}
         <label className="flex flex-col gap-1">Warn when an order takes longer than this many times its kitchen time<input className={`${input} w-24`} inputMode="decimal" value={t.late} onChange={(e) => setT({ ...t, late: e.target.value })} /></label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={t.alerts} onChange={(e) => setT({ ...t, alerts: e.target.checked })} />Show alerts to staff (late orders, ready dishes, waiting requests)</label>

@@ -66,10 +66,10 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
       onClick={onClose}
     >
       <div
-        className="bg-[#f6f1e7] text-[#172828] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-[#07292a]/15"
+        className="bg-white text-[#231a26] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-[#4b1d52]/15"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative h-48 bg-[#e8dec5]">
+        <div className="relative h-48 bg-[#f4eef5]">
           <DishPhoto
             src={item.image}
             alt={item.name}
@@ -81,7 +81,7 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
             type="button"
             onClick={onClose}
             aria-label="Close dish customization"
-            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#07292a]/85 text-[#f5eedc] flex items-center justify-center hover:bg-[#07292a] cursor-pointer"
+            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#4b1d52]/85 text-white flex items-center justify-center hover:bg-[#4b1d52] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -94,14 +94,14 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
                 <VegBadge veg={item.veg} size="md" />
                 <h3 className="font-display text-2xl font-semibold">{item.name}</h3>
               </div>
-              <span className="font-mono-nums text-lg font-bold text-[#07292a]">
+              <span className="font-mono-nums text-lg font-bold text-[#4b1d52]">
                 {fmt(item.price)}
               </span>
             </div>
-            <p className="text-sm text-[#5a6a69] mt-1.5 leading-relaxed">
+            <p className="text-sm text-[#75697a] mt-1.5 leading-relaxed">
               {item.description}
             </p>
-            <div className="mt-2 flex items-center gap-3 text-xs text-[#5a6a69]">
+            <div className="mt-2 flex items-center gap-3 text-xs text-[#75697a]">
               <span className="inline-flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
                 <span>~{item.prepMinutes} mins</span>
@@ -114,7 +114,7 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
 
           {/* Portion Size */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#5a6a69] mb-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#75697a] mb-2">
               Portion size
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -125,8 +125,8 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
                   onClick={() => setPortion(p)}
                   className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
                     portion === p
-                      ? 'bg-[#07292a] text-[#f5eedc] border-[#07292a]'
-                      : 'bg-white border-[#07292a]/15 text-[#172828]'
+                      ? 'bg-[#4b1d52] text-white border-[#4b1d52]'
+                      : 'bg-[#f4eef5] border-[#4b1d52]/15 text-[#231a26]'
                   }`}
                 >
                   <span>{p}</span>
@@ -141,7 +141,7 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
           {/* Spice Level for Meals */}
           {item.category === 'Meals' && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#5a6a69] mb-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#75697a] mb-2">
                 Spice preference
               </p>
               <div className="grid grid-cols-3 gap-2">
@@ -152,8 +152,8 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
                     onClick={() => setSpice(level)}
                     className={`py-2 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                       spice === level
-                        ? 'bg-[#07292a] text-[#e9b938] border-[#07292a]'
-                        : 'bg-white border-[#07292a]/15 text-[#172828]'
+                        ? 'bg-[#4b1d52] text-[#f0a500] border-[#4b1d52]'
+                        : 'bg-[#f4eef5] border-[#4b1d52]/15 text-[#231a26]'
                     }`}
                   >
                     {level}
@@ -165,7 +165,7 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
 
           {/* Add-ons */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#5a6a69] mb-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#75697a] mb-2">
               Optional add-ons
             </p>
             <div className="space-y-1.5">
@@ -178,16 +178,16 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
                     onClick={() => toggleAddon(addon.label)}
                     className={`w-full py-2 px-3 rounded-lg border text-xs flex items-center justify-between cursor-pointer transition-colors ${
                       checked
-                        ? 'bg-[#07292a]/8 border-[#07292a] text-[#07292a] font-semibold'
-                        : 'bg-white border-[#07292a]/12 text-[#172828]'
+                        ? 'bg-[#4b1d52]/8 border-[#4b1d52] text-[#4b1d52] font-semibold'
+                        : 'bg-[#f4eef5] border-[#4b1d52]/12 text-[#231a26]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
                       <span
                         className={`w-4 h-4 rounded border flex items-center justify-center ${
                           checked
-                            ? 'bg-[#07292a] border-[#07292a] text-[#e9b938]'
-                            : 'border-[#07292a]/30'
+                            ? 'bg-[#4b1d52] border-[#4b1d52] text-[#f0a500]'
+                            : 'border-[#4b1d52]/30'
                         }`}
                       >
                         {checked && <Check className="w-3 h-3" />}
@@ -206,14 +206,14 @@ export const DishCustomModal: React.FC<DishCustomModalProps> = ({ item, onClose 
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Special request (e.g. no ice, less oil)"
-            className="w-full bg-white border border-[#07292a]/15 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#07292a]"
+            className="w-full bg-[#f4eef5] border border-[#4b1d52]/15 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-[#4b1d52]"
           />
 
           <button
             type="button"
             disabled={item.soldOut}
             onClick={handleAdd}
-            className="w-full py-3 rounded-lg bg-[#e9b938] hover:bg-[#d8a728] text-[#07292a] font-semibold text-sm transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full py-3 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white font-semibold text-sm transition-colors cursor-pointer disabled:opacity-50"
           >
             {item.soldOut ? 'Currently sold out' : `Add to table · ${fmt(finalPrice)}`}
           </button>

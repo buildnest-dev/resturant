@@ -28,7 +28,7 @@ export const DishPhoto: React.FC<DishPhotoProps> = ({
   if (!src || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br ${CATEGORY_GRADIENTS[category]} text-[#07292a]/70 border border-[#07292a]/10 ${rounded} ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br ${CATEGORY_GRADIENTS[category]} text-[#4b1d52]/70 border border-[#4b1d52]/10 ${rounded} ${className}`}
         role="img"
         aria-label={alt}
       >

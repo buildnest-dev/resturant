@@ -7,9 +7,9 @@ import type { Id } from '../../server/types';
 import { friendlyError } from '../lib/live/config';
 import { fmt, useRestaurant } from '../lib/store';
 
-const field = 'rounded-lg border border-[#07292a]/20 px-2 py-1.5 text-xs bg-white';
-const outline = 'px-3 py-1.5 rounded-lg border border-[#07292a] text-xs font-semibold cursor-pointer';
-const solid = 'px-3 py-1.5 rounded-lg bg-[#07292a] text-[#f5eedc] text-xs font-semibold cursor-pointer disabled:opacity-50';
+const field = 'rounded-lg border border-[#4b1d52]/20 px-2 py-1.5 text-xs bg-[#f4eef5]';
+const outline = 'px-3 py-1.5 rounded-lg border border-[#4b1d52] text-xs font-semibold cursor-pointer';
+const solid = 'px-3 py-1.5 rounded-lg bg-[#4b1d52] text-white text-xs font-semibold cursor-pointer disabled:opacity-50';
 const paise = (p: number) => fmt(p / 100);
 
 export const DeliveryEntry: React.FC = () => {
@@ -50,7 +50,7 @@ export const DeliveryEntry: React.FC = () => {
         </select>
         <input aria-label="Order number, last digits" placeholder="Order no. (last digits)" className={`${field} w-40`} maxLength={7} required value={reference} onChange={(e) => setReference(e.target.value)} />
       </div>
-      <ul className="max-h-56 overflow-y-auto divide-y divide-[#07292a]/10 rounded-lg border border-[#07292a]/15">
+      <ul className="max-h-56 overflow-y-auto divide-y divide-[#4b1d52]/10 rounded-lg border border-[#4b1d52]/15">
         {menu.filter((m) => !m.soldOut).map((m) => (
           <li key={m.id} className="flex items-center justify-between gap-2 px-2 py-1.5">
             <span className="min-w-0 truncate">{m.name} · {fmt(m.price)}</span>
@@ -126,10 +126,10 @@ export const PaidToday: React.FC = () => {
   const bills = useQuery(api.bills.paidToday, { hostSlug: liveSlug! });
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="bg-white border border-[#07292a]/12 rounded-2xl p-5">
+    <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-5">
       <h2 className="font-display text-xl font-semibold">Paid today</h2>
-      {bills?.length === 0 && <p className="text-xs text-[#5a6a69] mt-1">No paid bills yet.</p>}
-      <ul className="mt-2 divide-y divide-[#07292a]/10">
+      {bills?.length === 0 && <p className="text-xs text-[#75697a] mt-1">No paid bills yet.</p>}
+      <ul className="mt-2 divide-y divide-[#4b1d52]/10">
         {bills?.map((b) => (
           <li key={b.id} className="py-2 flex items-center justify-between gap-2 text-xs">
             <span className="min-w-0">{b.tableNumber ? `Table ${b.tableNumber} · ` : ''}{b.invoiceNo} · <span className="font-mono-nums">{paise(b.totalPaise)}</span></span>

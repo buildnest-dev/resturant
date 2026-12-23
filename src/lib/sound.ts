@@ -15,43 +15,6 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
-export function playPageFlipSound(): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  try {
-    const duration = 0.14;
-    const bufferSize = Math.floor(ctx.sampleRate * duration);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-
-    for (let i = 0; i < bufferSize; i++) {
-      const t = i / bufferSize;
-      const env = Math.sin(t * Math.PI) * (1 - t * 0.45);
-      data[i] = (Math.random() * 2 - 1) * env * 0.12;
-    }
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1600, ctx.currentTime);
-    filter.Q.setValueAtTime(1.1, ctx.currentTime);
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.25, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
-
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    noise.start();
-  } catch {
-    // Ignore audio context blocks
-  }
-}
-
 export function playKitchenChime(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
