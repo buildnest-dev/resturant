@@ -29,7 +29,7 @@ They apply from the next deployment, so set them before merging to `main`.
 | `NEXT_PUBLIC_LIVE_BACKEND` | `1`. Until this is set, the live site keeps showing the demo |
 | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | from Brevo; the sender must be verified |
 | `VERCEL_TOKEN`, `VERCEL_PROJECT_ID` (`VERCEL_TEAM_ID` if in a team) | to add restaurant domains |
-| `TEAM_APPROVAL_MODE` | leave unset until the approval step is wired (see 5) |
+| `TEAM_APPROVAL_MODE`, `FIREBASE_SERVICE_ACCOUNT` | see 5 |
 
 Never set `TEAM_DEV_APPROVAL_CODE` in production.
 
@@ -47,10 +47,16 @@ Add each domain in Vercel first (Settings, Domains); it shows the exact record t
 The person opens `https://team.restaurants.zaqsa.com/setup-team` and chooses a password.
 
 ## 5. Team approval code (admin.zaqsa.com)
-Not wired (see `team-approval-prompt.md`). Needs the Firebase project used by the approval step and the shape of its `login_requests` documents. Until then team sign-in is blocked in production.
+Wired. The team panel adds a request to `login_requests` (Firebase project `zaqsa2026-44d9f`, marked `product: restaurant`); an admin approves it on admin.zaqsa.com and reads out the code.
+
+**Your steps**, in Vercel (Production only, then redeploy):
+- `FIREBASE_SERVICE_ACCOUNT` (type **Secret**): the whole JSON of a service account key for that project. It can read and write all of that Firestore, School data included, so create a separate one with only the "Cloud Datastore User" role.
+- `TEAM_APPROVAL_MODE` = `firestore`
+
+Ask the admin.zaqsa.com chat: the School sign-in should ignore requests that have a `product` field, or it can pick up or supersede a restaurant request for the same e-mail.
 
 ## 6. Pilot restaurant
-Blocked until 5 is wired: creating a restaurant needs an approved team sign-in.
+Creating a restaurant needs an approved team sign-in (5).
 
 1. Team panel, new restaurant, owner e-mail.
 2. Owner sets a password, fills address, GSTIN and UPI, adds dishes, tables and staff.
