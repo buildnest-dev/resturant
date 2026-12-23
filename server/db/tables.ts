@@ -13,10 +13,11 @@ export const TABLES = {
   // Sign-in (replaces the hosted auth of the old backend)
   users: { indexes: { by_email: ['email'] } },
   authAccounts: { indexes: { by_provider_account: ['provider', 'accountId'], by_user: ['userId'] }, unique: [['provider', 'accountId']] },
-  authSessions: { indexes: { by_tokenHash: ['tokenHash'], by_user: ['userId'] }, unique: [['tokenHash']] },
+  authSessions: { indexes: { by_tokenHash: ['tokenHash'], userId: ['userId'] }, unique: [['tokenHash']] },
   authResetCodes: { indexes: { by_email: ['email'] } },
   files: { indexes: { by_key: ['key'] }, unique: [['key']] },
   jobs: { indexes: { by_runAt: ['runAt'] } },
+  uploadTickets: { indexes: { by_tokenHash: ['tokenHash'] }, unique: [['tokenHash']] },
 
   // Platform
   restaurants: { indexes: { by_slug: ['slug'] }, unique: [['slug']] },

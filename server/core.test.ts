@@ -3,7 +3,9 @@ import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { hashSecret } from '../convex/lib/secrets.ts';
 import { findSession, endSession, SESSION_MS } from './auth/sessions.ts';
-import { setPassword, signInWithPassword, signInWithPin } from './auth/signIn.ts';
+import { setPassword, signInWithPassword } from './auth/signIn.ts';
+import { createBackend } from './runtime/backend';
+import { memoryBlobs } from './runtime/storage';
 import { embeddedDatabase, type Database } from './db/database.ts';
 import { schemaSql } from './db/tables.ts';
 import { limit, LIMITS } from './ratelimit.ts';
@@ -93,7 +95,7 @@ describe('sign-in', () => {
       return { userId, staffDocId };
     });
   }
-  const pin = (p: string, slug = 'asha') => database.write((db, sql) => signInWithPin(db, sql, { slug, staffId: 'w01', pin: p }));
+  const pin = (p: string, slug = 'asha') => createBackend({ database, blobs: memoryBlobs }).run('auth:staffPin', { slug, staffId: 'w01', pin: p });
 
   test('right PIN gives a session that ends on sign-out', async () => {
     const { userId } = await seedWaiter();

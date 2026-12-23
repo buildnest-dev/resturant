@@ -22,10 +22,12 @@ export const LIMITS = {
   leadsGlobal: { rate: 30, period: 60 * MINUTE },
   teamApprovePerUser: { rate: 5, period: 15 * MINUTE },
   teamSetupPerEmail: { rate: 8, period: 15 * MINUTE },
+  resetPerEmail: { rate: 3, period: 15 * MINUTE },
+  resetCheckPerEmail: { rate: 8, period: 15 * MINUTE },
   ownerSetupPerRestaurant: { rate: 8, period: 15 * MINUTE },
 } as const;
 
-export async function limit(sql: Sql, name: keyof typeof LIMITS, key = ''): Promise<{ ok: boolean }> {
+export async function limit(sql: Sql, name: keyof typeof LIMITS, key = ''): Promise<{ ok: boolean; retryAfter: number }> {
   const { rate, period } = LIMITS[name];
   const windowStart = Math.floor(Date.now() / period) * period;
   const { rows } = await sql.query(
@@ -36,5 +38,5 @@ export async function limit(sql: Sql, name: keyof typeof LIMITS, key = ''): Prom
      returning count`,
     [name, key, windowStart]
   );
-  return { ok: rows[0].count <= rate };
+  return { ok: rows[0].count <= rate, retryAfter: windowStart + period - Date.now() };
 }

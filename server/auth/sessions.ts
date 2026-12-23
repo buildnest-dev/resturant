@@ -1,5 +1,5 @@
 /** Sign-in sessions. The browser holds a random token; only its hash is stored. */
-import { randomToken, sha256Hex } from '../../convex/lib/secrets.ts';
+import { randomToken, sha256Hex } from '../functions/lib/secrets.ts';
 import type { Db } from '../db/context.ts';
 
 /** One shift. Shorter per-role limits are enforced where the staff record is read. */
@@ -26,6 +26,6 @@ export async function endSession(db: Db, token: unknown): Promise<void> {
 
 /** Signs a person out everywhere, for a password or PIN reset and for deactivation. */
 export async function endAllSessions(db: Db, userId: string): Promise<void> {
-  const rows = await db.query('authSessions').withIndex('by_user', (q) => q.eq('userId', userId)).collect();
+  const rows = await db.query('authSessions').withIndex('userId', (q) => q.eq('userId', userId)).collect();
   for (const row of rows) await db.delete(row._id);
 }
