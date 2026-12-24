@@ -253,7 +253,7 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
   }, [menu, slug, setSoldOut, fail]);
 
   const addRequest = useCallback((_table: number, label: string) => {
-    if (isGuest) createRequest({ hostSlug: slug, visitToken: mode.visitToken, label }).catch(fail);
+    if (isGuest) return createRequest({ hostSlug: slug, visitToken: mode.visitToken, label }).then(() => true, (e) => { fail(e); return false; });
   }, [isGuest, mode, slug, createRequest, fail]);
 
   const resolveRequest = useCallback((requestId: string, to: 'assigned' | 'resolved') => {
@@ -305,8 +305,14 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
   }, [orders, gstRate, bills]);
 
   const requestBill = useCallback(() => {
-    if (isGuest) requestBillM({ hostSlug: slug, visitToken: mode.visitToken }).catch(fail);
+    if (isGuest) return requestBillM({ hostSlug: slug, visitToken: mode.visitToken }).then(() => true, (e) => { fail(e); return false; });
   }, [isGuest, mode, slug, requestBillM, fail]);
+
+  // Remembered here so it survives switching tabs; tied to the visit so the next one starts clean.
+  const [choice, setChoice] = useState<{ visit: string; label: string } | null>(null);
+  const visit = isGuest ? mode.visitToken : '';
+  const payChoice = choice && choice.visit === visit ? choice.label : null;
+  const setPayChoice = useCallback((label: string | null) => setChoice(label === null ? null : { visit, label }), [visit]);
   const approveBill = useCallback((n: number) => { approveM({ hostSlug: slug, tableNumber: n }).catch(fail); }, [slug, approveM, fail]);
   const setSplitCount = useCallback((n: number, count: number) => {
     if (isGuest) setSplitGuestM({ hostSlug: slug, visitToken: mode.visitToken, count }).catch(fail);
@@ -342,7 +348,7 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
     soundEnabled, setSoundEnabled, user: null, authReady: true, cloudConnected: true,
     signInCloud: async () => {}, signOutCloud: async () => {},
     addToCart, updateCartQty, updateCartItemNote, clearCart, placeOrder, setOrderStatus, setPlatformOrderStatus: setOrderStatus,
-    toggleSoldOut, addMenuItem: later, addRequest, resolveRequest, sendMessage,
+    toggleSoldOut, addMenuItem: later, addRequest, payChoice, setPayChoice, resolveRequest, sendMessage,
     requestBill, approveBill, setSplitCount, payShare: noop, markTablePaid: noop, closeAndResetTable: closeTable,
     live: true, liveSlug: slug, kitchenScreen: device, liveBillFor: (n: number) => bills.get(n)?.live ?? null, recordPayment, applyDiscount, submitLiveFeedback,
     rotateQrToken: later,
@@ -359,7 +365,7 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
     tableBill,
   }), [platformOrders, device, openView, bills, requestBill, approveBill, setSplitCount, closeTable, recordPayment, applyDiscount, submitLiveFeedback, activeTable, roleView, guestTab, menu, tables, carts, orders, requests, entryNotice, messages, gstRate,
     soundEnabled, addToCart, updateCartQty, updateCartItemNote, clearCart, placeOrder, setOrderStatus, toggleSoldOut, later,
-    addRequest, resolveRequest, sendMessage, seatTable, isGuest, toggleGroupMode, addDinerToTable, setActiveDiner, tableBill]);
+    addRequest, payChoice, setPayChoice, resolveRequest, sendMessage, seatTable, isGuest, toggleGroupMode, addDinerToTable, setActiveDiner, tableBill]);
 
   // Screens assume the table list and menu exist, so wait until both have arrived.
   const ready = isGuest ? guestView !== undefined && guestMenu !== undefined : device ? guestMenu !== undefined : floor !== undefined && staffMenu !== undefined;
