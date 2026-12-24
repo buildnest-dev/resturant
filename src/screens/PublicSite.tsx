@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useMutation } from '../lib/api/react';
 import { api } from '../../server/runtime/api';
 
-const input = 'w-full rounded-lg border border-[#4b1d52]/25 bg-[#f4eef5] px-3 py-2.5 text-[#4b1d52] focus:outline-none focus:border-[#4b1d52]';
+const input = 'w-full rounded-lg border border-[#4b1d52]/25 bg-white px-3 py-2.5 text-[#4b1d52] focus:outline-none focus:border-[#4b1d52]';
 
 const POINTS = [
   ['Guests scan the table QR', 'No app and no sign-up. They see the menu, order, call the waiter and pay by UPI from their own phone.'],
@@ -56,51 +56,47 @@ function DemoForm() {
         <label>Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={(e) => set('website', e.target.value)} /></label>
       </div>
       {result && <p role="status" className={`text-sm ${result.ok ? 'text-[#1d6b3a]' : 'text-[#a32d2d]'}`}>{result.text}</p>}
-      <button disabled={busy} className="rounded-lg bg-[#4b1d52] text-white font-semibold px-6 py-3 cursor-pointer disabled:opacity-50">{busy ? 'Sending…' : 'Ask for a demo'}</button>
+      <button disabled={busy} className="rounded-lg bg-[#4b1d52] text-[#f4eef5] font-semibold px-6 py-3 cursor-pointer disabled:opacity-50">{busy ? 'Sending…' : 'Ask for a demo'}</button>
     </form>
   );
 }
 
 export function PublicSite() {
   return (
-    <div className="min-h-screen bg-white text-[#231a26]">
+    <div className="min-h-screen bg-[#f4eef5] text-[#4b1d52]">
       <header className="max-w-6xl mx-auto px-5 sm:px-8 py-5 flex items-center justify-between">
         <span className="font-display text-2xl text-[#4b1d52]">ZAQSA</span>
         <nav className="flex items-center gap-5 text-sm">
           <a href="/demo" className="underline underline-offset-4">Try the demo</a>
-          <a href="#get-started" className="rounded-lg bg-[#4b1d52] text-white px-4 py-2 font-semibold">Ask for a demo</a>
+          <a href="#get-started" className="rounded-lg bg-[#4b1d52] text-[#f4eef5] px-4 py-2 font-semibold">Ask for a demo</a>
         </nav>
       </header>
 
       <main>
-        <section className="max-w-6xl mx-auto px-3 sm:px-8 pb-12">
-          <div className="rounded-[32px] bg-[#4b1d52] text-white px-6 sm:px-10 py-10 grid lg:grid-cols-[1.1fr_0.9fr] gap-10 items-center">
-            <div>
-              <h1 className="font-display text-4xl sm:text-5xl font-extrabold leading-[1.05]">The order reaches the kitchen before the guest puts the phone down.</h1>
-              <p className="mt-5 text-lg max-w-xl text-white/80">ZAQSA lets guests order and pay from a table QR, and gives your kitchen, waiters, cashier and manager one live screen each. Made for Indian restaurants: GST, UPI and a daily sales report built in.</p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <a href="/demo" className="rounded-full bg-[#f0a500] text-[#231a26] font-bold px-6 py-3">Try the live demo</a>
-                <a href="#get-started" className="rounded-full border-2 border-white/60 px-6 py-3 font-bold">Ask for a demo</a>
-              </div>
-            </div>
-            <div className="flex justify-center" aria-hidden="true">
-              {['paneer_butter_masala_1796466937927', 'chicken_biryani_1796466938055', 'margherita_pizza_1796466938899'].map((dish, i) => (
-                <img key={dish} src={`/src/assets/images/dish_${dish}.jpg`} alt="" className={`w-32 h-32 sm:w-44 sm:h-44 rounded-full object-cover border-[6px] border-white ${i ? '-ml-10 sm:-ml-14' : ''}`} />
-              ))}
+        <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
+          <div>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[1.05]">The order reaches the kitchen before the guest puts the phone down.</h1>
+            <p className="mt-6 text-lg max-w-xl text-[#4b1d52]/80">ZAQSA lets guests order and pay from a table QR, and gives your kitchen, waiters, cashier and manager one live screen each. Made for Indian restaurants: GST, UPI and a daily sales report built in.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="/demo" className="rounded-lg bg-[#f0a500] text-[#4b1d52] font-semibold px-6 py-3">Try the live demo</a>
+              <a href="#get-started" className="rounded-lg border border-[#4b1d52] px-6 py-3 font-semibold">Ask for a demo</a>
             </div>
           </div>
-          <ol className="mt-4 grid grid-cols-2 lg:grid-cols-5 gap-3" aria-label="An order moving through the restaurant">
-            {TICKET.map(([step, note], i) => (
-              <li key={step} className="rounded-[26px] bg-[#f4eef5] px-4 py-3">
-                <span className={`inline-block h-3 w-3 rounded-full ${i < 4 ? 'bg-[#f0a500]' : 'border-2 border-[#f0a500]'}`} aria-hidden="true" />
-                <span className="block font-bold">{step}</span>
-                <span className="text-sm text-[#75697a]">{note}</span>
-              </li>
-            ))}
-          </ol>
+          <div className="rounded-2xl bg-[#4b1d52] text-[#f4eef5] p-6 sm:p-8" aria-label="An order moving through the restaurant">
+            <p className="text-sm text-[#f4eef5]/70">Order #12 · Table 5</p>
+            <ol className="mt-4">
+              {TICKET.map(([step, note], i) => (
+                <li key={step} className="flex items-center gap-4 py-3 border-t border-white/10 first:border-0">
+                  <span className={`h-3 w-3 rounded-full ${i < 4 ? 'bg-[#f0a500]' : 'border border-[#f0a500]'}`} aria-hidden="true" />
+                  <span className="flex-1 font-medium">{step}</span>
+                  <span className="text-sm text-[#f4eef5]/70">{note}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
 
-        <section className="bg-[#f4eef5]">
+        <section className="bg-white/60">
           <div className="max-w-6xl mx-auto px-5 sm:px-8 py-14 grid md:grid-cols-3 gap-8">
             {POINTS.map(([title, text]) => (
               <div key={title}>

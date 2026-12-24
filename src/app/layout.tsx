@@ -24,11 +24,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="bg-white text-[#231a26] antialiased selection:bg-[#f0a500]/30 selection:text-[#4b1d52]">
+      <body className="bg-[#4b1d52] text-[#231a26] antialiased selection:bg-[#f0a500]/30 selection:text-[#4b1d52]">
         {children}
       </body>
     </html>

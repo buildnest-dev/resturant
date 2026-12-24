@@ -21,11 +21,11 @@ export const LivePayPanel: React.FC<{ bill: LiveBill; tableNumber: number }> = (
   const canChangeSplit = (bill.status === 'open' || bill.status === 'requested') && bill.paidShares.length === 0;
 
   return (
-    <div className="md:col-span-2 bg-[#f4eef5] text-[#231a26] rounded-2xl p-6 shadow-xl space-y-5">
+    <div className="md:col-span-2 bg-[#4b1d52] text-[#f4eef5] rounded-2xl p-6 shadow-xl space-y-5">
       <div>
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium flex items-center gap-1.5">
-            <Users className="w-4 h-4 text-[#4b1d52]" />
+            <Users className="w-4 h-4 text-[#f0a500]" />
             <span>Split bill</span>
           </span>
           <div className="flex items-center gap-1">
@@ -36,7 +36,7 @@ export const LivePayPanel: React.FC<{ bill: LiveBill; tableNumber: number }> = (
                 disabled={!canChangeSplit}
                 onClick={() => setSplitCount(tableNumber, n)}
                 className={`w-7 h-7 rounded-md text-xs font-mono-nums font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
-                  bill.splitCount === n ? 'bg-[#4b1d52] text-white' : 'bg-white hover:bg-[#ddd5df]'
+                  bill.splitCount === n ? 'bg-[#f0a500] text-[#4b1d52]' : 'bg-white/10 hover:bg-white/20'
                 }`}
               >
                 {n}
@@ -49,7 +49,7 @@ export const LivePayPanel: React.FC<{ bill: LiveBill; tableNumber: number }> = (
             {bill.shares.map((s, i) => (
               <li
                 key={i}
-                className={`rounded-lg border px-3 py-2 ${bill.paidShares.includes(i) ? 'bg-emerald-100 border-emerald-400/40 text-emerald-800' : 'bg-white border-[#4b1d52]/15'}`}
+                className={`rounded-lg border px-3 py-2 ${bill.paidShares.includes(i) ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-white/10 border-white/20'}`}
               >
                 Share {i + 1}: <span className="font-mono-nums font-bold">{fmt(s)}</span>
                 {bill.paidShares.includes(i) ? ' · paid' : ''}
@@ -60,15 +60,15 @@ export const LivePayPanel: React.FC<{ bill: LiveBill; tableNumber: number }> = (
       </div>
 
       {bill.status === 'paid' ? (
-        <div className="pt-4 border-t border-[#4b1d52]/15 text-center space-y-3">
+        <div className="pt-4 border-t border-white/15 text-center space-y-3">
           <p className="font-display text-xl">Paid. Thank you!</p>
-          {bill.invoiceNo && <p className="font-mono-nums text-xs text-[#75697a]">Invoice {bill.invoiceNo}</p>}
-          <button type="button" onClick={() => setGuestTab('thanks')} className="w-full py-3 rounded-lg bg-[#4b1d52] text-white font-semibold text-sm cursor-pointer">
+          {bill.invoiceNo && <p className="font-mono-nums text-xs text-[#f4eef5]/75">Invoice {bill.invoiceNo}</p>}
+          <button type="button" onClick={() => setGuestTab('thanks')} className="w-full py-3 rounded-lg bg-[#f0a500] text-[#4b1d52] font-semibold text-sm cursor-pointer">
             Rate your visit
           </button>
         </div>
       ) : bill.status === 'approved' ? (
-        <div className="pt-4 border-t border-[#4b1d52]/15 space-y-3">
+        <div className="pt-4 border-t border-white/15 space-y-3">
           <p className="text-sm">Pay at the counter, or by UPI. The cashier confirms your payment here.</p>
           {upiUri && (
             <div className="bg-white text-[#231a26] rounded-xl p-4 flex flex-col items-center text-center">
@@ -81,7 +81,7 @@ export const LivePayPanel: React.FC<{ bill: LiveBill; tableNumber: number }> = (
           )}
         </div>
       ) : (
-        <p className="pt-4 border-t border-[#4b1d52]/15 text-sm text-[#75697a]">
+        <p className="pt-4 border-t border-white/15 text-sm text-[#f4eef5]/80">
           {bill.status === 'requested'
             ? 'The cashier has your bill and will confirm it shortly.'
             : 'Ready to pay? Request the bill and the cashier will bring it.'}
@@ -174,7 +174,7 @@ export const LiveCashierControls: React.FC<{ tableNumber: number }> = ({ tableNu
                 key={m.id}
                 type="button"
                 onClick={() => setMethod(m.id)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border cursor-pointer ${method === m.id ? 'bg-[#4b1d52] text-white border-[#4b1d52]' : 'border-[#4b1d52]/25'}`}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border cursor-pointer ${method === m.id ? 'bg-[#4b1d52] text-[#f4eef5] border-[#4b1d52]' : 'border-[#4b1d52]/25'}`}
               >
                 {m.icon}
                 <span>{m.label}</span>
@@ -189,14 +189,14 @@ export const LiveCashierControls: React.FC<{ tableNumber: number }> = ({ tableNu
                   type="button"
                   disabled={bill.paidShares.includes(i)}
                   onClick={() => pay(i)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#4b1d52] text-white font-semibold disabled:opacity-40 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#f0a500] text-[#4b1d52] font-semibold disabled:opacity-40 cursor-pointer"
                 >
                   {bill.paidShares.includes(i) ? `Share ${i + 1} paid` : `Record share ${i + 1} · ${fmt(s)}`}
                 </button>
               ))}
             </div>
           ) : (
-            <button type="button" onClick={() => pay()} className="px-3 py-1.5 rounded-lg bg-[#4b1d52] text-white font-semibold cursor-pointer">
+            <button type="button" onClick={() => pay()} className="px-3 py-1.5 rounded-lg bg-[#f0a500] text-[#4b1d52] font-semibold cursor-pointer">
               Record {fmt(bill.remaining)} received
             </button>
           )}

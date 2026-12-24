@@ -368,7 +368,7 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
   }
   if (!ready) {
     return (
-      <div className="min-h-screen bg-white text-[#231a26] flex items-center justify-center">
+      <div className="min-h-screen bg-[#4b1d52] text-[#f4eef5] flex items-center justify-center">
         <p className="font-display text-2xl">Loading…</p>
       </div>
     );
