@@ -95,19 +95,19 @@ export const LandingScreen: React.FC = () => {
   };
 
   return (
-    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-8 py-8 sm:py-10">
+    <div className="bg-[#4b1d52] text-[#f4eef5] min-h-[calc(100vh-64px)] px-4 sm:px-8 py-8 sm:py-10">
       <div className="max-w-[1140px] mx-auto space-y-8">
         {entryNotice && (
-          <div className="bg-amber-500/15 border border-amber-300/40 text-amber-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-sm">
+          <div className="bg-amber-500/15 border border-amber-300/40 text-amber-100 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-sm">
             <div className="flex items-center gap-2.5">
-              <AlertCircle className="w-4 h-4 text-[#4b1d52] shrink-0" />
+              <AlertCircle className="w-4 h-4 text-[#f0a500] shrink-0" />
               <span>{entryNotice}</span>
             </div>
             <button
               type="button"
               onClick={() => setEntryNotice(null)}
               aria-label="Dismiss notice"
-              className="p-1 rounded hover:bg-[#f4eef5] cursor-pointer shrink-0"
+              className="p-1 rounded hover:bg-white/10 cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -115,10 +115,10 @@ export const LandingScreen: React.FC = () => {
         )}
 
         {/* Header */}
-        <section className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#4b1d52]/10 pb-6">
+        <section className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/10 pb-6">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-3 bg-white/[0.06] border border-[#4b1d52]/12 rounded-xl px-3 py-1.5">
-              <div className="bg-white rounded-md px-2 py-0.5 flex items-center justify-center">
+            <div className="inline-flex items-center gap-3 bg-white/[0.06] border border-white/12 rounded-xl px-3 py-1.5">
+              <div className="bg-[#faf7fb] rounded-md px-2 py-0.5 flex items-center justify-center">
                 <img
                   src="/assets/aistudio/ZAQSA_Restaurant_Logo__2__2a8b5d4f.png"
                   alt="ZAQSA Restaurant"
@@ -126,7 +126,7 @@ export const LandingScreen: React.FC = () => {
                   className="h-5 w-auto object-contain"
                 />
               </div>
-              <span className="text-xs font-medium text-[#4b1d52]">
+              <span className="text-xs font-medium text-[#f0a500]">
                 The Grand Hotel · Table Check-in
               </span>
             </div>
@@ -135,16 +135,16 @@ export const LandingScreen: React.FC = () => {
               Select your table to start ordering.
             </h1>
 
-            <p className="text-sm sm:text-base text-[#75697a] leading-relaxed">
+            <p className="text-sm sm:text-base text-[#f4eef5]/75 leading-relaxed">
               Enter your party size for instant seating, choose an open table from the floor plan, or join an active table.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-[#231a26] bg-[#f4eef5] border border-[#4b1d52]/10 rounded-xl px-4 py-2.5 shrink-0 self-start md:self-auto">
-            <Clock className="w-4 h-4 text-[#4b1d52]" />
+          <div className="flex items-center gap-3 text-xs text-[#f4eef5]/80 bg-[#2f1134] border border-white/10 rounded-xl px-4 py-2.5 shrink-0 self-start md:self-auto">
+            <Clock className="w-4 h-4 text-[#f0a500]" />
             <div>
-              <p className="font-semibold text-[#231a26]">Open today · 12 noon – 11 pm</p>
-              <p className="text-[11px] text-[#75697a]">
+              <p className="font-semibold text-[#f4eef5]">Open today · 12 noon – 11 pm</p>
+              <p className="text-[11px] text-[#f4eef5]/65">
                 {availableCount} of {tables.length} tables currently available
               </p>
             </div>
@@ -156,16 +156,16 @@ export const LandingScreen: React.FC = () => {
           {/* Left: Check-In & Allocation Card */}
           <div className="lg:col-span-6 flex flex-col">
             {activeRequest && activeRequest.status !== 'cancelled' ? (
-              <div className="flex-1 bg-[#f4eef5] border border-[#f0a500]/50 rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xl">
+              <div className="flex-1 bg-[#2f1134] border border-[#f0a500]/50 rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xl">
                 {activeRequest.status === 'allocated' && activeRequest.allocatedTable ? (
                   <>
                     <div className="space-y-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-full bg-[#4b1d52] text-white flex items-center justify-center shrink-0">
+                        <div className="w-11 h-11 rounded-full bg-[#f0a500] text-[#4b1d52] flex items-center justify-center shrink-0">
                           <CheckCircle2 className="w-6 h-6" />
                         </div>
                         <div>
-                          <p className="text-xs uppercase tracking-wider text-[#4b1d52] font-semibold">
+                          <p className="text-xs uppercase tracking-wider text-[#f0a500] font-semibold">
                             Table ready
                           </p>
                           <h2 className="font-display text-2xl font-semibold">
@@ -173,7 +173,7 @@ export const LandingScreen: React.FC = () => {
                           </h2>
                         </div>
                       </div>
-                      <p className="text-sm text-[#75697a]">
+                      <p className="text-sm text-[#f4eef5]/75">
                         Your table for {activeRequest.partySize}{' '}
                         {activeRequest.partySize === 1 ? 'guest' : 'guests'} has been assigned by our floor host.
                       </p>
@@ -181,7 +181,7 @@ export const LandingScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openAllocatedRequest(activeRequest.id)}
-                      className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white font-semibold text-sm transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#f0a500] hover:bg-[#d99400] text-[#4b1d52] font-semibold text-sm transition-colors cursor-pointer"
                     >
                       <span>Open Table {activeRequest.allocatedTable} Menu</span>
                       <ArrowRight className="w-4 h-4" />
@@ -191,11 +191,11 @@ export const LandingScreen: React.FC = () => {
                   <>
                     <div className="space-y-4">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#4b1d52]">
+                        <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#f0a500]">
                           <Clock className="w-4 h-4 animate-pulse" />
                           Waiting for host allocation
                         </span>
-                        <span className="font-mono-nums text-xs text-[#75697a]">
+                        <span className="font-mono-nums text-xs text-[#f4eef5]/65">
                           #{activeRequest.id}
                         </span>
                       </div>
@@ -205,11 +205,11 @@ export const LandingScreen: React.FC = () => {
                           {activeRequest.guestName} · Party of {activeRequest.partySize}
                         </h2>
                         {activeRequest.note && (
-                          <p className="text-xs text-[#75697a] mt-1">
+                          <p className="text-xs text-[#f4eef5]/70 mt-1">
                             Preference: {activeRequest.note}
                           </p>
                         )}
-                        <p className="text-sm text-[#75697a] mt-2 leading-relaxed">
+                        <p className="text-sm text-[#f4eef5]/75 mt-2 leading-relaxed">
                           Our host has received your request ({waitingQueueCount} in queue). Keep this screen open — your allocated table and menu button will appear here automatically.
                         </p>
                       </div>
@@ -219,7 +219,7 @@ export const LandingScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => cancelTableRequest(activeRequest.id)}
-                        className="px-4 py-2 rounded-lg border border-[#4b1d52]/20 hover:bg-[#f4eef5] text-xs font-medium cursor-pointer"
+                        className="px-4 py-2 rounded-lg border border-white/20 hover:bg-white/10 text-xs font-medium cursor-pointer"
                       >
                         Cancel request
                       </button>
@@ -230,20 +230,20 @@ export const LandingScreen: React.FC = () => {
             ) : (
               <form
                 onSubmit={handleInstantAllocate}
-                className="flex-1 bg-[#f4eef5] border border-[#f0a500]/35 rounded-2xl p-6 flex flex-col justify-between gap-5"
+                className="flex-1 bg-[#2f1134] border border-[#f0a500]/35 rounded-2xl p-6 flex flex-col justify-between gap-5"
               >
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#4b1d52]/10 pb-3">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-3">
                     <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-[#4b1d52]" />
+                      <Sparkles className="w-4 h-4 text-[#f0a500]" />
                       <span>Quick table check-in</span>
                     </h2>
-                    <span className="text-xs font-medium text-[#4b1d52]">Instant seating</span>
+                    <span className="text-xs font-medium text-[#f0a500]">Instant seating</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#231a26] mb-1.5">
+                      <label className="block text-xs font-medium text-[#f4eef5]/80 mb-1.5">
                         Your name
                       </label>
                       <input
@@ -251,11 +251,11 @@ export const LandingScreen: React.FC = () => {
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
                         placeholder="e.g. Aditya"
-                        className="w-full bg-white border border-[#4b1d52]/15 rounded-lg px-3.5 py-2.5 text-sm text-[#231a26] placeholder:text-[#75697a] focus:outline-none focus:border-[#f0a500]"
+                        className="w-full bg-[#4b1d52] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-[#f4eef5] placeholder:text-[#f4eef5]/40 focus:outline-none focus:border-[#f0a500]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#231a26] mb-1.5">
+                      <label className="block text-xs font-medium text-[#f4eef5]/80 mb-1.5">
                         Preference (optional)
                       </label>
                       <input
@@ -263,13 +263,13 @@ export const LandingScreen: React.FC = () => {
                         value={seatingNote}
                         onChange={(e) => setSeatingNote(e.target.value)}
                         placeholder="Window, quiet corner..."
-                        className="w-full bg-white border border-[#4b1d52]/15 rounded-lg px-3.5 py-2.5 text-sm text-[#231a26] placeholder:text-[#75697a] focus:outline-none focus:border-[#f0a500]"
+                        className="w-full bg-[#4b1d52] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-[#f4eef5] placeholder:text-[#f4eef5]/40 focus:outline-none focus:border-[#f0a500]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#231a26] mb-2">
+                    <label className="block text-xs font-medium text-[#f4eef5]/80 mb-2">
                       Party size (guests)
                     </label>
                     <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
@@ -283,8 +283,8 @@ export const LandingScreen: React.FC = () => {
                           }}
                           className={`py-2 rounded-lg text-xs font-mono-nums font-semibold border transition-colors cursor-pointer ${
                             partySize === n
-                              ? 'bg-[#4b1d52] text-white border-[#f0a500]'
-                              : 'bg-white text-[#231a26] border-[#4b1d52]/15 hover:border-[#f0a500]/60'
+                              ? 'bg-[#f0a500] text-[#4b1d52] border-[#f0a500]'
+                              : 'bg-[#4b1d52] text-[#f4eef5] border-white/15 hover:border-[#f0a500]/60'
                           }`}
                         >
                           {n}
@@ -293,23 +293,23 @@ export const LandingScreen: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-white border border-[#4b1d52]/10 px-3.5 py-2.5 text-xs flex items-center gap-2">
-                    <Users className="w-4 h-4 text-[#4b1d52] shrink-0" />
+                  <div className="rounded-xl bg-[#4b1d52] border border-white/10 px-3.5 py-2.5 text-xs flex items-center gap-2">
+                    <Users className="w-4 h-4 text-[#f0a500] shrink-0" />
                     {bestFitTable ? (
                       <span>
                         Recommended:{' '}
-                        <strong className="text-[#4b1d52]">Table {bestFitTable.number}</strong> (
+                        <strong className="text-[#f0a500]">Table {bestFitTable.number}</strong> (
                         {bestFitTable.seats} seats available)
                       </span>
                     ) : (
-                      <span className="text-amber-800">
+                      <span className="text-amber-200">
                         No open table fits {partySize} guests right now — request host allocation below.
                       </span>
                     )}
                   </div>
 
                   {errorMsg && (
-                    <p className="text-xs text-amber-800 bg-amber-500/15 border border-amber-400/30 rounded-lg px-3 py-2">
+                    <p className="text-xs text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-lg px-3 py-2">
                       {errorMsg}
                     </p>
                   )}
@@ -320,7 +320,7 @@ export const LandingScreen: React.FC = () => {
                     <>
                       <button
                         type="submit"
-                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white font-semibold text-sm transition-colors cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#f0a500] hover:bg-[#d99400] text-[#4b1d52] font-semibold text-sm transition-colors cursor-pointer"
                       >
                         <span>Confirm Table {bestFitTable.number} &amp; Open Menu</span>
                         <ArrowRight className="w-4 h-4" />
@@ -328,7 +328,7 @@ export const LandingScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleRequestHost}
-                        className="w-full text-center text-xs text-[#75697a] hover:text-[#4b1d52] py-1 cursor-pointer transition-colors"
+                        className="w-full text-center text-xs text-[#f4eef5]/70 hover:text-[#f0a500] py-1 cursor-pointer transition-colors"
                       >
                         Prefer host to assign a table? Request host allocation →
                       </button>
@@ -337,7 +337,7 @@ export const LandingScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleRequestHost}
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white font-semibold text-sm transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#f0a500] hover:bg-[#d99400] text-[#4b1d52] font-semibold text-sm transition-colors cursor-pointer"
                     >
                       <UserCheck className="w-4 h-4" />
                       <span>Request Host Allocation (Join Waitlist)</span>
@@ -350,12 +350,12 @@ export const LandingScreen: React.FC = () => {
 
           {/* Right: Pick a Table Directly + QR Code Entry */}
           <div className="lg:col-span-6 flex flex-col gap-4">
-            <div className="flex-1 bg-[#f4eef5] border border-[#f0a500]/35 rounded-2xl p-6 flex flex-col justify-between gap-4">
+            <div className="flex-1 bg-[#2f1134] border border-[#f0a500]/35 rounded-2xl p-6 flex flex-col justify-between gap-4">
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-[#4b1d52]/10 pb-3">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <div>
                     <h2 className="font-display text-xl font-semibold">Pick a table</h2>
-                    <p className="text-xs text-[#75697a]">
+                    <p className="text-xs text-[#f4eef5]/65">
                       Tap an available table to claim it, or tap an occupied table to join
                     </p>
                   </div>
@@ -371,30 +371,30 @@ export const LandingScreen: React.FC = () => {
                         onClick={() => handleTableCardClick(t)}
                         className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer group ${
                           t.occupied
-                            ? 'bg-[#ddd5df] border-transparent hover:border-[#4b1d52]/30'
+                            ? 'bg-[#4b1d52]/55 border-white/10 hover:border-white/30'
                             : tooSmall
-                            ? 'bg-white border-[#4b1d52]/15 hover:border-[#f0a500]/60'
-                            : 'bg-white border-[#f0a500]/40 hover:border-[#f0a500]'
+                            ? 'bg-[#4b1d52] border-white/15 hover:border-[#f0a500]/60'
+                            : 'bg-[#4b1d52] border-[#f0a500]/40 hover:border-[#f0a500]'
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-display text-lg font-semibold group-hover:text-[#4b1d52]">
+                          <span className="font-display text-lg font-semibold group-hover:text-[#f0a500]">
                             Table {t.number}
                           </span>
                           <Utensils
                             className={`w-3.5 h-3.5 ${
-                              t.occupied ? 'text-[#75697a]' : 'text-[#4b1d52]'
+                              t.occupied ? 'text-[#f4eef5]/35' : 'text-[#f0a500]'
                             }`}
                           />
                         </div>
 
                         <div className="mt-1.5 flex items-center justify-between gap-1">
-                          <span className="text-[11px] text-[#75697a]">{t.seats} seats</span>
+                          <span className="text-[11px] text-[#f4eef5]/70">{t.seats} seats</span>
                           <span
                             className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
                               t.occupied
-                                ? 'bg-[#f4eef5] text-[#75697a]'
-                                : 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-white/10 text-[#f4eef5]/65'
+                                : 'bg-emerald-500/20 text-emerald-200'
                             }`}
                           >
                             {t.occupied ? 'Occupied' : 'Available'}
@@ -403,7 +403,7 @@ export const LandingScreen: React.FC = () => {
 
                         <p
                           className={`text-[11px] mt-1.5 ${
-                            t.occupied ? 'text-[#75697a]' : 'text-[#4b1d52]'
+                            t.occupied ? 'text-[#f4eef5]/45' : 'text-[#f0a500]/85'
                           }`}
                         >
                           {t.occupied
@@ -421,10 +421,10 @@ export const LandingScreen: React.FC = () => {
               {/* Compact QR / Table Code Bar inside Right Card */}
               <form
                 onSubmit={handleQrSubmit}
-                className="pt-4 border-t border-[#4b1d52]/10 flex flex-col sm:flex-row sm:items-center gap-2.5"
+                className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center gap-2.5"
               >
-                <div className="flex items-center gap-2 text-xs text-[#75697a] shrink-0">
-                  <QrCode className="w-4 h-4 text-[#4b1d52]" />
+                <div className="flex items-center gap-2 text-xs text-[#f4eef5]/75 shrink-0">
+                  <QrCode className="w-4 h-4 text-[#f0a500]" />
                   <span>Have a table QR code?</span>
                 </div>
                 <div className="flex flex-1 gap-2">
@@ -433,11 +433,11 @@ export const LandingScreen: React.FC = () => {
                     value={qrInput}
                     onChange={(e) => setQrInput(e.target.value)}
                     placeholder="Table # or code (e.g. 3)"
-                    className="flex-1 bg-white border border-[#4b1d52]/15 rounded-lg px-3 py-1.5 text-xs text-[#231a26] placeholder:text-[#75697a] focus:outline-none focus:border-[#f0a500]"
+                    className="flex-1 bg-[#4b1d52] border border-white/15 rounded-lg px-3 py-1.5 text-xs text-[#f4eef5] placeholder:text-[#f4eef5]/40 focus:outline-none focus:border-[#f0a500]"
                   />
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 rounded-lg bg-[#f4eef5] hover:bg-[#f0a500] hover:text-[#4b1d52] text-xs font-semibold transition-colors cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-[#f0a500] hover:text-[#4b1d52] text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Open
                   </button>
@@ -455,7 +455,7 @@ export const LandingScreen: React.FC = () => {
           onClick={() => setJoiningTable(null)}
         >
           <div
-            className="bg-white text-[#231a26] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#4b1d52]/15 space-y-4"
+            className="bg-[#faf7fb] text-[#231a26] rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#4b1d52]/15 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#4b1d52]/10">
@@ -489,12 +489,12 @@ export const LandingScreen: React.FC = () => {
                 value={joinName}
                 onChange={(e) => setJoinName(e.target.value)}
                 placeholder="Your name (e.g. Kabir)"
-                className="w-full bg-[#f4eef5] border border-[#4b1d52]/15 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#4b1d52]"
+                className="w-full bg-white border border-[#4b1d52]/15 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#4b1d52]"
               />
               <div className="flex flex-col sm:flex-row gap-2">
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 px-4 rounded-lg bg-[#4b1d52] text-white text-sm font-semibold hover:bg-[#381540] cursor-pointer"
+                  className="flex-1 py-2.5 px-4 rounded-lg bg-[#4b1d52] text-[#f4eef5] text-sm font-semibold hover:bg-[#5d2a66] cursor-pointer"
                 >
                   Join Table {joiningTable.number}
                 </button>
@@ -505,7 +505,7 @@ export const LandingScreen: React.FC = () => {
                       setJoiningTable(null);
                       allocateBestTable(partySize, guestName || 'Guest');
                     }}
-                    className="flex-1 py-2.5 px-4 rounded-lg bg-[#4b1d52] text-white text-sm font-semibold hover:bg-[#381540] cursor-pointer"
+                    className="flex-1 py-2.5 px-4 rounded-lg bg-[#f0a500] text-[#4b1d52] text-sm font-semibold hover:bg-[#d99400] cursor-pointer"
                   >
                     Claim Table {bestFitTable.number} instead
                   </button>

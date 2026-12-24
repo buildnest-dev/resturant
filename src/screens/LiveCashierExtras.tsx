@@ -7,9 +7,9 @@ import type { Id } from '../../server/types';
 import { friendlyError } from '../lib/live/config';
 import { fmt, useRestaurant } from '../lib/store';
 
-const field = 'rounded-lg border border-[#4b1d52]/20 px-2 py-1.5 text-xs bg-[#f4eef5]';
+const field = 'rounded-lg border border-[#4b1d52]/20 px-2 py-1.5 text-xs bg-white';
 const outline = 'px-3 py-1.5 rounded-lg border border-[#4b1d52] text-xs font-semibold cursor-pointer';
-const solid = 'px-3 py-1.5 rounded-lg bg-[#4b1d52] text-white text-xs font-semibold cursor-pointer disabled:opacity-50';
+const solid = 'px-3 py-1.5 rounded-lg bg-[#4b1d52] text-[#f4eef5] text-xs font-semibold cursor-pointer disabled:opacity-50';
 const paise = (p: number) => fmt(p / 100);
 
 export const DeliveryEntry: React.FC = () => {
@@ -126,7 +126,7 @@ export const PaidToday: React.FC = () => {
   const bills = useQuery(api.bills.paidToday, { hostSlug: liveSlug! });
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-5">
+    <div className="bg-white border border-[#4b1d52]/12 rounded-2xl p-5">
       <h2 className="font-display text-xl font-semibold">Paid today</h2>
       {bills?.length === 0 && <p className="text-xs text-[#75697a] mt-1">No paid bills yet.</p>}
       <ul className="mt-2 divide-y divide-[#4b1d52]/10">

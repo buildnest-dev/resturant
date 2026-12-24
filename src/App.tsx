@@ -7,7 +7,7 @@ import React from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { RestaurantProvider, fmt, orderTotal, useRestaurant } from './lib/store';
 import { TopNavbar } from './components/TopNavbar';
-import { PlateMenu } from './components/PlateMenu';
+import { MenuFlipBook } from './components/MenuFlipBook';
 import { LandingScreen } from './components/LandingScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicSite } from './screens/PublicSite';
@@ -50,19 +50,19 @@ export const AppContent: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-screen flex flex-col bg-[#4b1d52]">
       <TopNavbar />
 
-      <main className={`flex-1 ${roleView === 'guest' ? 'pb-20 sm:pb-0' : ''}`}>
+      <main className="flex-1">
         {roleView === 'landing' && <LandingScreen />}
 
         {roleView === 'guest' && (
           <>
             {entryNotice && (
-              <div className="bg-[#f4eef5] text-[#231a26] px-4 sm:px-6 py-2.5">
+              <div className="bg-[#2f1134] text-[#f4eef5] border-b border-[#f0a500]/30 px-4 sm:px-6 py-2.5">
                 <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 text-xs sm:text-sm">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#4b1d52] shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#f0a500] shrink-0" />
                     <span>{entryNotice}</span>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
@@ -70,7 +70,7 @@ export const AppContent: React.FC = () => {
                       <button
                         type="button"
                         onClick={leaveTable}
-                        className="text-xs font-semibold text-[#4b1d52] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-[#f0a500] hover:underline cursor-pointer"
                       >
                         Change table
                       </button>
@@ -79,7 +79,7 @@ export const AppContent: React.FC = () => {
                       type="button"
                       onClick={() => setEntryNotice(null)}
                       aria-label="Dismiss banner"
-                      className="p-1 rounded hover:bg-[#f4eef5] cursor-pointer"
+                      className="p-1 rounded hover:bg-white/10 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -89,12 +89,12 @@ export const AppContent: React.FC = () => {
             )}
             {guestTab === 'menu' && (
               <>
-                <PlateMenu />
+                <MenuFlipBook />
                 {mobileCartCount > 0 && (
-                  <div className="lg:hidden sticky bottom-20 sm:bottom-3 z-30 mx-3 rounded-full bg-[#231a26] text-white pl-6 pr-2 py-2 flex items-center justify-between gap-4">
+                  <div className="md:hidden sticky bottom-0 z-30 bg-[#4b1d52] text-[#f4eef5] border-t border-white/15 px-4 py-3 flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-xs text-white/75">
-                        {mobileCartCount} {mobileCartCount === 1 ? 'dish' : 'dishes'}
+                      <p className="text-xs text-[#f4eef5]/75">
+                        {mobileCartCount} {mobileCartCount === 1 ? 'dish' : 'dishes'} on plate
                       </p>
                       <p className="font-mono-nums text-sm font-bold text-[#f0a500]">
                         {fmt(mobileSubtotal)}
@@ -103,9 +103,9 @@ export const AppContent: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setGuestTab('cart')}
-                      className="px-5 py-2 rounded-full bg-white text-[#231a26] text-sm font-semibold cursor-pointer"
+                      className="px-5 py-2 rounded-lg bg-[#f0a500] text-[#4b1d52] text-sm font-semibold cursor-pointer"
                     >
-                      See order
+                      Review and order
                     </button>
                   </div>
                 )}

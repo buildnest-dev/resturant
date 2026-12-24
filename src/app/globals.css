@@ -1,17 +1,21 @@
 @import "tailwindcss";
 
-@theme {
-  /* Plate: everything is round */
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.5rem;
-  --radius-2xl: 1.75rem;
-}
-
 @layer base {
   :root {
-    --font-display: 'Baloo 2', system-ui, sans-serif;
-    --font-sans: 'Baloo 2', system-ui, sans-serif;
-    --font-mono: 'Baloo 2', system-ui, sans-serif;
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --zaqsa-teal: #4b1d52;
+    --zaqsa-teal-deep: #2f1134;
+    --zaqsa-teal-soft: #5d2a66;
+    --zaqsa-gold: #f0a500;
+    --zaqsa-gold-hover: #d99400;
+    --zaqsa-cream: #faf7fb;
+    --zaqsa-paper: #f4eef5;
+    --zaqsa-paper-edge: #ddd5df;
+    --zaqsa-ink: #231a26;
+    --zaqsa-muted: #75697a;
   }
 
   html {
@@ -29,9 +33,60 @@
 }
 
 .font-mono-nums {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Brushed golden brass plate for "Your table" */
+.brass-plate {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 248, 214, 0.7) 0%, rgba(236, 198, 92, 0.2) 32%, transparent 62%),
+    conic-gradient(
+      from 35deg at 50% 50%,
+      #d6aa42 0deg,
+      #f2d77f 65deg,
+      #b78628 140deg,
+      #ebd073 215deg,
+      #9d701e 290deg,
+      #d6aa42 360deg
+    );
+  box-shadow:
+    inset 0 2px 6px rgba(255, 250, 224, 0.65),
+    inset 0 -8px 18px rgba(84, 57, 11, 0.45),
+    0 14px 30px rgba(0, 0, 0, 0.38);
+}
+
+.brass-plate-inner {
+  background: radial-gradient(
+    circle at 42% 38%,
+    rgba(255, 245, 198, 0.35) 0%,
+    rgba(218, 174, 68, 0.15) 55%,
+    rgba(120, 84, 20, 0.28) 100%
+  );
+  box-shadow: inset 0 2px 10px rgba(84, 57, 11, 0.25);
+}
+
+/* Book spine & paper shadows */
+.book-page-left {
+  background: linear-gradient(90deg, #f4eef5 0%, #f4eef5 92%, #ddd5df 100%);
+}
+
+.book-page-right {
+  background: linear-gradient(270deg, #f4eef5 0%, #f4eef5 92%, #ddd5df 100%);
+}
+
+.book-perspective {
+  perspective: 2400px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
 }

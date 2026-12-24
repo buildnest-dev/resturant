@@ -4,13 +4,17 @@ import {
   Minus,
   Plus,
   ArrowLeft,
+  Clock,
   CheckCircle2,
+  ChefHat,
+  Utensils,
   Send,
   Receipt,
   CreditCard,
   Smartphone,
   Banknote,
   Star,
+  Sparkles,
   Users,
   Award,
   Phone,
@@ -68,7 +72,7 @@ export const CartView: React.FC = () => {
   };
 
   return (
-    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-10">
+    <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-10">
       <div className="max-w-[1020px] mx-auto">
         <button
           type="button"
@@ -87,7 +91,7 @@ export const CartView: React.FC = () => {
         </p>
 
         {items.length === 0 ? (
-          <div className="mt-8 bg-[#f4eef5] border border-[#4b1d52]/10 rounded-2xl p-10 text-center">
+          <div className="mt-8 bg-white border border-[#4b1d52]/10 rounded-2xl p-10 text-center">
             <p className="font-display text-xl text-[#231a26]">Your table plate is empty</p>
             <p className="text-sm text-[#75697a] mt-2">
               Add drinks, meals, or desserts from the menu to start an order.
@@ -95,7 +99,7 @@ export const CartView: React.FC = () => {
             <button
               type="button"
               onClick={() => setGuestTab('menu')}
-              className="mt-6 px-6 py-2.5 rounded-lg bg-[#4b1d52] text-white text-sm font-semibold hover:bg-[#381540] cursor-pointer"
+              className="mt-6 px-6 py-2.5 rounded-lg bg-[#4b1d52] text-[#f4eef5] text-sm font-semibold hover:bg-[#5d2a66] cursor-pointer"
             >
               Browse menu
             </button>
@@ -106,14 +110,13 @@ export const CartView: React.FC = () => {
               {items.map(({ cartKey, item, quantity, unitPrice, customization, note, addedBy }) => (
                 <div
                   key={cartKey}
-                  className="bg-[#f4eef5] border border-[#4b1d52]/10 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="bg-white border border-[#4b1d52]/10 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-start gap-3.5 min-w-0 flex-1">
                     <DishPhoto
                       src={item.image}
                       alt={item.name}
                       category={item.category}
-                      rounded="rounded-full"
                       className="w-16 h-16 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
@@ -135,13 +138,13 @@ export const CartView: React.FC = () => {
                         value={note ?? ''}
                         onChange={(e) => updateCartItemNote(activeTable, cartKey, e.target.value)}
                         placeholder="Add dish note (e.g. less spicy)"
-                        className="mt-2 w-full sm:max-w-xs text-xs bg-white border border-[#4b1d52]/10 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#4b1d52]"
+                        className="mt-2 w-full sm:max-w-xs text-xs bg-[#faf7fb]/70 border border-[#4b1d52]/10 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#4b1d52]"
                       />
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                    <div className="inline-flex items-center gap-2 bg-white border border-[#4b1d52]/15 rounded-lg px-2 py-1">
+                    <div className="inline-flex items-center gap-2 bg-[#faf7fb] border border-[#4b1d52]/15 rounded-lg px-2 py-1">
                       <button
                         type="button"
                         onClick={() => updateCartQty(activeTable, cartKey, -1)}
@@ -174,7 +177,7 @@ export const CartView: React.FC = () => {
                 </div>
               ))}
 
-              <div className="bg-[#f4eef5] border border-[#4b1d52]/10 rounded-xl p-4 sm:p-5">
+              <div className="bg-white border border-[#4b1d52]/10 rounded-xl p-4 sm:p-5">
                 <label className="block text-xs font-semibold text-[#231a26] mb-2">
                   Kitchen instructions for this round
                 </label>
@@ -183,21 +186,39 @@ export const CartView: React.FC = () => {
                   value={kitchenNote}
                   onChange={(e) => setKitchenNote(e.target.value)}
                   placeholder="Allergies, serve drinks first, extra napkins..."
-                  className="w-full text-sm bg-white border border-[#4b1d52]/15 rounded-lg p-3 focus:outline-none focus:border-[#4b1d52]"
+                  className="w-full text-sm bg-[#faf7fb]/60 border border-[#4b1d52]/15 rounded-lg p-3 focus:outline-none focus:border-[#4b1d52]"
                 />
               </div>
             </div>
 
-            <div className="bg-[#f4eef5] rounded-[26px] p-5">
-              <div className="space-y-1 text-sm text-[#75697a]">
-                <div className="flex justify-between"><span>Items</span><span className="tabular-nums">{fmt(subtotal)}</span></div>
-                <div className="flex justify-between"><span>GST ({gstRate}%)</span><span className="tabular-nums">{fmt(gst)}</span></div>
-                <div className="flex justify-between text-xl font-extrabold text-[#231a26] pt-2"><span>Total</span><span className="tabular-nums">{fmt(total)}</span></div>
+            <div className="bg-[#4b1d52] text-[#f4eef5] rounded-2xl p-6 shadow-xl">
+              <h2 className="font-display text-2xl font-semibold">Order summary</h2>
+              <div className="mt-5 space-y-2.5 text-sm">
+                <div className="flex justify-between text-[#f4eef5]/80">
+                  <span>Items subtotal</span>
+                  <span className="font-mono-nums">{fmt(subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-[#f4eef5]/80">
+                  <span>Estimated GST ({gstRate}%)</span>
+                  <span className="font-mono-nums">{fmt(gst)}</span>
+                </div>
+                <div className="pt-3 border-t border-white/15 flex justify-between text-base font-bold">
+                  <span>Estimated total</span>
+                  <span className="font-mono-nums text-[#f0a500]">{fmt(total)}</span>
+                </div>
               </div>
-              <button type="button" disabled={submitting} onClick={handlePlaceOrder} className="mt-4 w-full py-3.5 rounded-full bg-[#4b1d52] hover:bg-[#381540] text-white font-bold text-base cursor-pointer disabled:opacity-60">
-                {submitting ? 'Sending to kitchen…' : 'Send to kitchen'}
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handlePlaceOrder}
+                className="mt-6 w-full py-3 rounded-lg bg-[#f0a500] hover:bg-[#d99400] text-[#4b1d52] font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? 'Sending to kitchen…' : 'Place order'}
               </button>
-              <p className="mt-3 text-xs text-[#75697a] text-center">Pay at the end of your meal from the Bill tab.</p>
+              <p className="mt-3 text-[11px] text-[#f4eef5]/65 text-center">
+                Pay anytime at the end of your meal from the Bill tab.
+              </p>
             </div>
           </div>
         )}
@@ -207,85 +228,152 @@ export const CartView: React.FC = () => {
 };
 
 /* ---------------- TRACK VIEW ---------------- */
-const ANSWER: Record<OrderStatus, { title: string; step: number }> = {
-  received: { title: 'Sent to kitchen', step: 1 },
-  accepted: { title: 'Accepted', step: 1 },
-  preparing: { title: 'Cooking now', step: 2 },
-  ready: { title: 'Ready', step: 3 },
-  served: { title: 'Served', step: 4 },
-  declined: { title: 'Declined', step: 0 },
-};
+const STEPS: { key: OrderStatus; label: string; icon: React.ReactNode }[] = [
+  { key: 'received', label: 'Received', icon: <Clock className="w-4 h-4" /> },
+  { key: 'accepted', label: 'Accepted', icon: <CheckCircle2 className="w-4 h-4" /> },
+  { key: 'preparing', label: 'Preparing', icon: <ChefHat className="w-4 h-4" /> },
+  { key: 'ready', label: 'Ready', icon: <Sparkles className="w-4 h-4" /> },
+  { key: 'served', label: 'Served', icon: <Utensils className="w-4 h-4" /> },
+];
 
 export const TrackView: React.FC = () => {
-  const { activeTable, menu, orders, addRequest, setGuestTab } = useRestaurant();
-  const [asked, setAsked] = useState<string | null>(null);
+  const { activeTable, orders, setGuestTab } = useRestaurant();
   const tableOrders = orders.filter((o) => o.tableNumber === activeTable);
-  // Unfinished orders first; the big answer is about what the guest is still waiting for.
-  const sorted = [...tableOrders].sort((a, b) => Number(a.status === 'served') - Number(b.status === 'served'));
-
-  const ask = (label: string) => {
-    addRequest(activeTable, label);
-    setAsked(label);
-  };
 
   return (
-    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 py-6">
-      <div className="max-w-[520px] mx-auto">
-        {sorted.length === 0 && (
-          <div className="bg-[#f4eef5] rounded-[26px] p-10 text-center">
-            <p className="text-xl font-bold">No orders yet for Table {activeTable}</p>
-            <button type="button" onClick={() => setGuestTab('menu')} className="mt-5 px-6 py-3 rounded-full bg-[#4b1d52] text-white font-bold cursor-pointer">Open menu</button>
+    <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-10">
+      <div className="max-w-[920px] mx-auto">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold">
+              Live order tracking
+            </h1>
+            <p className="text-sm text-[#75697a] mt-1">
+              Table {activeTable} · Updates automatically as the kitchen prepares your dishes
+            </p>
           </div>
-        )}
-
-        {sorted.map((order, orderIndex) => {
-          const { title, step } = ANSWER[order.status];
-          const first = order.items[0];
-          const dish = menu.find((m) => m.id === first?.menuItemId);
-          const size = orderIndex === 0 ? 'w-60 h-60' : 'w-32 h-32';
-          return (
-            <section key={order.id} className="pb-6 mb-6 border-b border-[#4b1d52]/10 last:border-b-0 text-center">
-              <div className={`${size} mx-auto rounded-full p-3.5`} style={{ background: `conic-gradient(#f0a500 ${step * 25}%, #f4eef5 0)` }}>
-                <DishPhoto src={dish?.image} alt={first?.name ?? 'Your order'} category={dish?.category} rounded="rounded-full" className="w-full h-full border-[6px] border-white" />
-              </div>
-              <h2 className="mt-3 text-3xl font-extrabold">{title}</h2>
-              <p className="text-sm text-[#75697a]">
-                {order.kotNumber ? `Order ${order.kotNumber}` : order.id} · {Math.max(1, Math.round((Date.now() - order.createdAt) / 60000))} min ago
-              </p>
-              {order.status === 'declined' ? (
-                <p className="mt-3 rounded-full bg-red-50 text-red-900 text-sm px-4 py-2">The kitchen could not take this order. Please ask your waiter.</p>
-              ) : (
-                <div className="flex justify-center gap-2 my-3" aria-hidden="true">
-                  {[1, 2, 3, 4].map((n) => (
-                    <span key={n} className={`w-9 h-1.5 rounded-full ${n <= step ? 'bg-[#f0a500]' : 'bg-[#f4eef5]'}`} />
-                  ))}
-                </div>
-              )}
-              <ul className="bg-[#f4eef5] rounded-[26px] px-5 py-3 text-left text-sm space-y-1">
-                {order.items.map((item, i) => (
-                  <li key={i} className="flex justify-between gap-3">
-                    <span>
-                      {item.quantity} × {item.name}
-                      {item.customization && <span className="block text-xs text-[#75697a]">{item.customization}</span>}
-                      {item.note && <span className="block text-xs text-amber-800">Note: {item.note}</span>}
-                    </span>
-                    <span className="tabular-nums text-[#75697a]">{fmt(item.price * item.quantity)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-
-        <div className="mt-4 flex gap-3">
-          {['Call Waiter', 'Chilled Water'].map((label) => (
-            <button key={label} type="button" onClick={() => ask(label)} className="flex-1 py-3 rounded-full border-2 border-[#4b1d52] text-[#4b1d52] font-bold cursor-pointer">
-              {asked === label ? 'Sent ✓' : label === 'Call Waiter' ? 'Call waiter' : 'Water'}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setGuestTab('menu')}
+              className="px-4 py-2 rounded-lg border border-[#4b1d52]/20 bg-white text-sm font-medium hover:bg-[#4b1d52] hover:text-[#f4eef5] transition-colors cursor-pointer"
+            >
+              Add more dishes
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setGuestTab('bill')}
+              className="px-4 py-2 rounded-lg bg-[#4b1d52] text-[#f4eef5] text-sm font-medium hover:bg-[#5d2a66] transition-colors cursor-pointer"
+            >
+              View bill
+            </button>
+          </div>
         </div>
-        {sorted.length > 0 && (
-          <button type="button" onClick={() => setGuestTab('menu')} className="mt-3 w-full py-3 rounded-full bg-[#4b1d52] text-white font-bold cursor-pointer">Add more dishes</button>
+
+        {tableOrders.length === 0 ? (
+          <div className="mt-8 bg-white border border-[#4b1d52]/10 rounded-2xl p-10 text-center">
+            <p className="font-display text-xl">No active orders for Table {activeTable}</p>
+            <p className="text-sm text-[#75697a] mt-2">
+              Once you place an order from your table, its kitchen progress appears here.
+            </p>
+            <button
+              type="button"
+              onClick={() => setGuestTab('menu')}
+              className="mt-6 px-6 py-2.5 rounded-lg bg-[#f0a500] text-[#4b1d52] text-sm font-semibold hover:bg-[#d99400] cursor-pointer"
+            >
+              Open menu
+            </button>
+          </div>
+        ) : (
+          <div className="mt-8 space-y-6">
+            {tableOrders.map((order) => {
+              const currentIdx = STEPS.findIndex((s) => s.key === order.status);
+              const isDeclined = order.status === 'declined';
+              const minsAgo = Math.max(1, Math.round((Date.now() - order.createdAt) / 60000));
+
+              return (
+                <div
+                  key={order.id}
+                  className="bg-white border border-[#4b1d52]/12 rounded-2xl p-6 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#4b1d52]/10">
+                    <div>
+                      <span className="font-mono-nums text-sm font-bold text-[#4b1d52]">
+                        {order.kotNumber ? `Order #${order.kotNumber}` : order.id}
+                      </span>
+                      <span className="text-xs text-[#75697a] ml-3">
+                        Ordered {minsAgo} min ago
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono-nums text-sm font-semibold">
+                        {fmt(orderTotal(order.items))}
+                      </span>
+                    </div>
+                  </div>
+
+                  {isDeclined ? (
+                    <div className="my-5 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-900">
+                      This ticket was declined by the kitchen. Please chat with our table host for assistance.
+                    </div>
+                  ) : (
+                    <div className="my-6 grid grid-cols-5 gap-2">
+                      {STEPS.map((step, idx) => {
+                        const completed = idx <= currentIdx;
+                        const active = idx === currentIdx;
+                        return (
+                          <div key={step.key} className="flex flex-col items-center text-center">
+                            <div
+                              className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors ${
+                                active
+                                  ? 'bg-[#f0a500] border-[#f0a500] text-[#4b1d52]'
+                                  : completed
+                                  ? 'bg-[#4b1d52] border-[#4b1d52] text-[#f4eef5]'
+                                  : 'bg-[#faf7fb] border-[#4b1d52]/15 text-[#75697a]'
+                              }`}
+                            >
+                              {step.icon}
+                            </div>
+                            <span
+                              className={`mt-2 text-xs font-medium ${
+                                completed ? 'text-[#4b1d52]' : 'text-[#75697a]'
+                              }`}
+                            >
+                              {step.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="pt-4 border-t border-[#4b1d52]/10 space-y-2">
+                    {order.items.map((item, i) => (
+                      <div key={i} className="flex items-start justify-between text-sm gap-3">
+                        <div className="flex items-start gap-2">
+                          <VegBadge veg={item.veg} size="md" />
+                          <div>
+                            <span className="font-medium">
+                              {item.quantity} × {item.name}
+                            </span>
+                            {item.customization && (
+                              <p className="text-xs text-[#75697a]">{item.customization}</p>
+                            )}
+                            {item.note && (
+                              <p className="text-xs text-amber-800">Note: {item.note}</p>
+                            )}
+                          </div>
+                        </div>
+                        <span className="font-mono-nums text-[#75697a] shrink-0">
+                          {fmt(item.price * item.quantity)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>
@@ -316,7 +404,7 @@ export const ChatView: React.FC = () => {
   };
 
   return (
-    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-10">
+    <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-10">
       <div className="max-w-[960px] mx-auto grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* Quick Service Requests */}
         <div className="lg:col-span-2 space-y-5">
@@ -333,14 +421,14 @@ export const ChatView: React.FC = () => {
                 key={label}
                 type="button"
                 onClick={() => addRequest(activeTable, label)}
-                className="px-3.5 py-2 rounded-lg bg-[#f4eef5] border border-[#4b1d52]/15 hover:bg-[#4b1d52] hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-white border border-[#4b1d52]/15 hover:bg-[#4b1d52] hover:text-[#f4eef5] text-xs font-semibold transition-colors cursor-pointer"
               >
                 + {label}
               </button>
             ))}
           </div>
 
-          <div className="bg-[#f4eef5] border border-[#4b1d52]/10 rounded-xl p-4">
+          <div className="bg-white border border-[#4b1d52]/10 rounded-xl p-4">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[#75697a]">
               Active requests
             </h2>
@@ -370,15 +458,15 @@ export const ChatView: React.FC = () => {
         </div>
 
         {/* Live Chat Thread */}
-        <div className="lg:col-span-3 bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl flex flex-col h-[500px] overflow-hidden shadow-sm">
-          <div className="bg-[#4b1d52] text-white px-5 py-4 flex items-center justify-between">
+        <div className="lg:col-span-3 bg-white border border-[#4b1d52]/12 rounded-2xl flex flex-col h-[500px] overflow-hidden shadow-sm">
+          <div className="bg-[#4b1d52] text-[#f4eef5] px-5 py-4 flex items-center justify-between">
             <div>
               <h2 className="font-display text-lg font-semibold">Chat with Table Host</h2>
-              <p className="text-xs text-white/70">Table {activeTable} · Direct line</p>
+              <p className="text-xs text-[#f4eef5]/70">Table {activeTable} · Direct line</p>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-white">
+          <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-[#faf7fb]/40">
             {tableMessages.map((msg) => {
               const isGuest = msg.sender === 'guest';
               return (
@@ -390,8 +478,8 @@ export const ChatView: React.FC = () => {
                   <div
                     className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                       isGuest
-                        ? 'bg-[#4b1d52] text-white'
-                        : 'bg-[#f4eef5] border border-[#4b1d52]/10 text-[#231a26]'
+                        ? 'bg-[#4b1d52] text-[#f4eef5]'
+                        : 'bg-white border border-[#4b1d52]/10 text-[#231a26]'
                     }`}
                   >
                     {msg.text}
@@ -403,19 +491,19 @@ export const ChatView: React.FC = () => {
 
           <form
             onSubmit={handleSend}
-            className="p-3 bg-[#f4eef5] border-t border-[#4b1d52]/10 flex items-center gap-2"
+            className="p-3 bg-white border-t border-[#4b1d52]/10 flex items-center gap-2"
           >
             <input
               type="text"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Write a message to staff..."
-              className="flex-1 bg-white border border-[#4b1d52]/15 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#4b1d52]"
+              className="flex-1 bg-[#faf7fb]/70 border border-[#4b1d52]/15 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#4b1d52]"
             />
             <button
               type="submit"
               aria-label="Send message"
-              className="p-2.5 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white transition-colors cursor-pointer"
+              className="p-2.5 rounded-lg bg-[#f0a500] hover:bg-[#d99400] text-[#4b1d52] transition-colors cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -457,7 +545,7 @@ export const BillView: React.FC = () => {
   };
 
   return (
-    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-10">
+    <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-10">
       <div className="max-w-[900px] mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -478,7 +566,7 @@ export const BillView: React.FC = () => {
             <button
               type="button"
               onClick={() => requestBill(activeTable)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#4b1d52]/20 bg-[#f4eef5] text-sm font-medium hover:bg-[#4b1d52] hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#4b1d52]/20 bg-white text-sm font-medium hover:bg-[#4b1d52] hover:text-[#f4eef5] transition-colors cursor-pointer"
             >
               <Receipt className="w-4 h-4" />
               <span>Request printed bill</span>
@@ -487,7 +575,7 @@ export const BillView: React.FC = () => {
         </div>
 
         {bill.items.length === 0 ? (
-          <div className="mt-8 bg-[#f4eef5] border border-[#4b1d52]/10 rounded-2xl p-10 text-center">
+          <div className="mt-8 bg-white border border-[#4b1d52]/10 rounded-2xl p-10 text-center">
             <p className="font-display text-xl">No billed dishes yet</p>
             <p className="text-sm text-[#75697a] mt-2">
               Place an order from the menu to generate your table bill.
@@ -495,7 +583,7 @@ export const BillView: React.FC = () => {
             <button
               type="button"
               onClick={() => setGuestTab('menu')}
-              className="mt-6 px-6 py-2.5 rounded-lg bg-[#4b1d52] text-white text-sm font-semibold hover:bg-[#381540] cursor-pointer"
+              className="mt-6 px-6 py-2.5 rounded-lg bg-[#4b1d52] text-[#f4eef5] text-sm font-semibold hover:bg-[#5d2a66] cursor-pointer"
             >
               Back to menu
             </button>
@@ -503,7 +591,7 @@ export const BillView: React.FC = () => {
         ) : (
           <div className="mt-8 grid grid-cols-1 md:grid-cols-5 gap-8 items-start">
             {/* Itemized Receipt */}
-            <div className="md:col-span-3 bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-6 shadow-sm">
+            <div className="md:col-span-3 bg-white border border-[#4b1d52]/12 rounded-2xl p-6 shadow-sm">
               <h2 className="font-display text-xl font-semibold pb-3 border-b border-[#4b1d52]/10">
                 Itemized dishes
               </h2>
@@ -570,11 +658,11 @@ export const BillView: React.FC = () => {
             {liveBill ? (
               <LivePayPanel bill={liveBill} tableNumber={activeTable} />
             ) : (
-            <div className="md:col-span-2 bg-[#f4eef5] text-[#231a26] rounded-2xl p-6 shadow-xl space-y-5">
+            <div className="md:col-span-2 bg-[#4b1d52] text-[#f4eef5] rounded-2xl p-6 shadow-xl space-y-5">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium flex items-center gap-1.5">
-                    <Users className="w-4 h-4 text-[#4b1d52]" />
+                    <Users className="w-4 h-4 text-[#f0a500]" />
                     <span>Split bill</span>
                   </span>
                   <div className="flex items-center gap-1">
@@ -585,8 +673,8 @@ export const BillView: React.FC = () => {
                         onClick={() => setSplitCount(activeTable, n)}
                         className={`w-7 h-7 rounded-md text-xs font-mono-nums font-semibold cursor-pointer transition-colors ${
                           tableState.splitCount === n
-                            ? 'bg-[#4b1d52] text-white'
-                            : 'bg-white text-[#231a26] hover:bg-[#ddd5df]'
+                            ? 'bg-[#f0a500] text-[#4b1d52]'
+                            : 'bg-white/10 text-[#f4eef5] hover:bg-white/20'
                         }`}
                       >
                         {n}
@@ -596,8 +684,8 @@ export const BillView: React.FC = () => {
                 </div>
                 {tableState.splitCount > 1 && (
                   <div className="mt-3 space-y-2">
-                    <p className="text-xs text-[#75697a]">
-                      Each share: <span className="font-mono-nums font-bold text-[#4b1d52]">{fmt(shareAmount)}</span>
+                    <p className="text-xs text-[#f4eef5]/75">
+                      Each share: <span className="font-mono-nums font-bold text-[#f0a500]">{fmt(shareAmount)}</span>
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       {Array.from({ length: tableState.splitCount }, (_, idx) => {
@@ -610,8 +698,8 @@ export const BillView: React.FC = () => {
                             onClick={() => payShare(activeTable, idx)}
                             className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                               paid
-                                ? 'bg-emerald-100 border-emerald-400/40 text-emerald-800'
-                                : 'bg-white border-[#4b1d52]/15 hover:bg-[#f0a500] hover:text-[#4b1d52]'
+                                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+                                : 'bg-white/10 border-white/20 hover:bg-[#f0a500] hover:text-[#4b1d52]'
                             }`}
                           >
                             {paid ? `Share ${idx + 1} Paid` : `Pay Share ${idx + 1}`}
@@ -623,8 +711,8 @@ export const BillView: React.FC = () => {
                 )}
               </div>
 
-              <div className="pt-4 border-t border-[#4b1d52]/15">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#75697a]">
+              <div className="pt-4 border-t border-white/15">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#f4eef5]/70">
                   Payment method
                 </span>
                 <div className="mt-2.5 grid grid-cols-3 gap-2">
@@ -639,8 +727,8 @@ export const BillView: React.FC = () => {
                       onClick={() => setPaymentMethod(m.id as 'upi' | 'card' | 'cash')}
                       className={`py-2.5 rounded-lg flex flex-col items-center gap-1 text-xs font-medium border transition-colors cursor-pointer ${
                         paymentMethod === m.id
-                          ? 'bg-[#4b1d52] border-[#f0a500] text-white font-semibold'
-                          : 'bg-white border-[#4b1d52]/15 text-[#231a26]'
+                          ? 'bg-[#f0a500] border-[#f0a500] text-[#4b1d52] font-semibold'
+                          : 'bg-white/5 border-white/15 text-[#f4eef5]'
                       }`}
                     >
                       {m.icon}
@@ -671,7 +759,7 @@ export const BillView: React.FC = () => {
               <button
                 type="button"
                 onClick={handlePayFull}
-                className="w-full py-3 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white font-semibold text-sm transition-colors cursor-pointer"
+                className="w-full py-3 rounded-lg bg-[#f0a500] hover:bg-[#d99400] text-[#4b1d52] font-semibold text-sm transition-colors cursor-pointer"
               >
                 {tableState.billStatus === 'paid'
                   ? 'Continue to Thank You'
@@ -719,9 +807,9 @@ export const ThanksView: React.FC = () => {
   };
 
   return (
-    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 py-12 flex items-center justify-center">
+    <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)] px-4 py-12 flex items-center justify-center">
       <div className="max-w-lg w-full space-y-5">
-        <div className="bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-8 text-center shadow-sm">
+        <div className="bg-white border border-[#4b1d52]/12 rounded-2xl p-8 text-center shadow-sm">
           <div className="w-14 h-14 rounded-full bg-[#4b1d52] text-[#f0a500] flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-7 h-7" />
           </div>
@@ -748,7 +836,7 @@ export const ThanksView: React.FC = () => {
                       <Star
                         className={`w-7 h-7 ${
                           n <= rating
-                            ? 'fill-[#f0a500] text-[#4b1d52]'
+                            ? 'fill-[#f0a500] text-[#f0a500]'
                             : 'text-[#4b1d52]/20'
                         }`}
                       />
@@ -762,7 +850,7 @@ export const ThanksView: React.FC = () => {
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
                 placeholder="Your name (optional)"
-                className="w-full bg-white border border-[#4b1d52]/15 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#4b1d52]"
+                className="w-full bg-[#faf7fb]/60 border border-[#4b1d52]/15 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#4b1d52]"
               />
               )}
               <textarea
@@ -770,11 +858,11 @@ export const ThanksView: React.FC = () => {
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Any favorite dish or note for our chef?"
-                className="w-full bg-white border border-[#4b1d52]/15 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#4b1d52]"
+                className="w-full bg-[#faf7fb]/60 border border-[#4b1d52]/15 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-[#4b1d52]"
               />
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-[#4b1d52] text-white text-sm font-semibold hover:bg-[#381540] cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-[#4b1d52] text-[#f4eef5] text-sm font-semibold hover:bg-[#5d2a66] cursor-pointer"
               >
                 Submit feedback
               </button>
@@ -788,56 +876,56 @@ export const ThanksView: React.FC = () => {
 
         {/* Phone Loyalty & Past Favorites (demo only: live restaurants never collect guest phone numbers) */}
         {!live && (
-        <div className="bg-[#f4eef5] text-[#231a26] rounded-2xl p-6 shadow-md">
+        <div className="bg-[#4b1d52] text-[#f4eef5] rounded-2xl p-6 shadow-md">
           <div className="flex items-center gap-2.5">
-            <Award className="w-5 h-5 text-[#4b1d52]" />
+            <Award className="w-5 h-5 text-[#f0a500]" />
             <h2 className="font-display text-xl font-semibold">The Grand Hotel Rewards</h2>
           </div>
 
           {!member ? (
             <form onSubmit={handleLoyaltyJoin} className="mt-3 space-y-3">
-              <p className="text-xs text-[#75697a]">
-                Claim <span className="font-mono-nums font-bold text-[#4b1d52]">+{earnedPoints} pts</span> from today&apos;s meal and save your favorite dishes for your next visit.
+              <p className="text-xs text-[#f4eef5]/75">
+                Claim <span className="font-mono-nums font-bold text-[#f0a500]">+{earnedPoints} pts</span> from today&apos;s meal and save your favorite dishes for your next visit.
               </p>
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Phone className="w-3.5 h-3.5 text-[#75697a] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Phone className="w-3.5 h-3.5 text-[#f4eef5]/50 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
                     required
-                    className="w-full bg-white border border-[#4b1d52]/15 rounded-lg pl-9 pr-3 py-2 text-sm text-[#231a26] placeholder:text-white/45 focus:outline-none focus:border-[#f0a500]"
+                    className="w-full bg-white/10 border border-white/15 rounded-lg pl-9 pr-3 py-2 text-sm text-[#f4eef5] placeholder:text-[#f4eef5]/45 focus:outline-none focus:border-[#f0a500]"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#4b1d52] hover:bg-[#381540] text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#f0a500] hover:bg-[#d99400] text-[#4b1d52] text-xs font-semibold whitespace-nowrap cursor-pointer"
                 >
                   Claim points
                 </button>
               </div>
             </form>
           ) : (
-            <div className="mt-4 pt-4 border-t border-[#4b1d52]/15 space-y-2">
+            <div className="mt-4 pt-4 border-t border-white/15 space-y-2">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-semibold">{member.name}</p>
-                  <p className="font-mono-nums text-xs text-[#75697a]">{member.phone}</p>
+                  <p className="font-mono-nums text-xs text-[#f4eef5]/70">{member.phone}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-mono-nums text-xl font-bold text-[#4b1d52]">
+                  <p className="font-mono-nums text-xl font-bold text-[#f0a500]">
                     {member.points} pts
                   </p>
-                  <p className="text-[11px] text-[#75697a]">
+                  <p className="text-[11px] text-[#f4eef5]/70">
                     Visit #{member.visits}
                   </p>
                 </div>
               </div>
               {member.favorites.length > 0 && (
-                <p className="text-xs text-[#75697a] pt-1">
-                  Saved favorites: <span className="font-medium text-[#231a26]">{member.favorites.join(', ')}</span>
+                <p className="text-xs text-[#f4eef5]/80 pt-1">
+                  Saved favorites: <span className="font-medium text-white">{member.favorites.join(', ')}</span>
                 </p>
               )}
             </div>

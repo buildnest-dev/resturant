@@ -16,13 +16,12 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'settings', label: 'Settings' },
 ];
 
-const card = 'bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-5';
-const input = 'rounded-lg border border-[#4b1d52]/20 px-3 py-2 text-sm bg-[#f4eef5]';
-const btn = 'px-3 py-1.5 rounded-lg border border-[#4b1d52] text-xs font-semibold cursor-pointer hover:bg-[#4b1d52] hover:text-white';
-const btnPrimary = 'px-4 py-2 rounded-lg bg-[#4b1d52] text-white text-sm font-semibold cursor-pointer disabled:opacity-50';
+const card = 'bg-white border border-[#4b1d52]/12 rounded-2xl p-5';
+const input = 'rounded-lg border border-[#4b1d52]/20 px-3 py-2 text-sm bg-white';
+const btn = 'px-3 py-1.5 rounded-lg border border-[#4b1d52] text-xs font-semibold cursor-pointer hover:bg-[#4b1d52] hover:text-[#f4eef5]';
+const btnPrimary = 'px-4 py-2 rounded-lg bg-[#4b1d52] text-[#f4eef5] text-sm font-semibold cursor-pointer disabled:opacity-50';
 const paise = (p: number) => fmt(p / 100);
 const CHANNEL: Record<string, string> = { dine_in: 'Dine-in', zomato: 'Zomato', swiggy: 'Swiggy', direct: 'Direct' };
-import { DishPhoto } from '../components/DishPhoto';
 
 function useNotice() {
   const [text, setText] = useState<string | null>(null);
@@ -32,7 +31,7 @@ function useNotice() {
 export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
   const [tab, setTab] = useState<Tab>('today');
   return (
-    <div className="bg-white text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
+    <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
       <div className="max-w-[1240px] mx-auto space-y-6">
         <div>
           <h1 className="font-display text-3xl font-semibold">Manager overview</h1>
@@ -45,7 +44,7 @@ export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${tab === t.id ? 'bg-[#4b1d52] text-white' : 'bg-[#f4eef5] border border-[#4b1d52]/15'}`}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${tab === t.id ? 'bg-[#4b1d52] text-[#f4eef5]' : 'bg-white border border-[#4b1d52]/15'}`}
             >
               {t.label}
             </button>
@@ -94,7 +93,6 @@ const SetupBanner: React.FC<{ slug: string }> = ({ slug }) => {
 /* ---------------- Today ---------------- */
 const TodayPanel: React.FC<{ slug: string }> = ({ slug }) => {
   const r = useQuery(api.reports.today, { hostSlug: slug });
-  const menu = useMenu(slug);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const rows = useQuery(api.reports.range, from && to ? { hostSlug: slug, from, to } : 'skip');
@@ -122,28 +120,14 @@ const TodayPanel: React.FC<{ slug: string }> = ({ slug }) => {
           ['Average bill', paise(r.avgTicketPaise)],
           ['GST collected', paise(r.gstPaise)],
           ['Tables in use', `${r.openTables} of ${r.totalTables}`],
-        ].map(([label, value], i) => (
-          <div key={label} className={i === 0 ? 'bg-[#4b1d52] text-white rounded-[26px] p-5 col-span-2 lg:col-span-1' : 'bg-[#f4eef5] rounded-[26px] p-5'}>
-            <p className="text-xs opacity-70">{label}</p>
-            <p className="font-mono-nums text-3xl font-extrabold mt-1">{value}</p>
+        ].map(([label, value]) => (
+          <div key={label} className={card}>
+            <p className="text-xs text-[#75697a]">{label}</p>
+            <p className="font-mono-nums text-2xl font-bold mt-1">{value}</p>
           </div>
         ))}
       </div>
-      <div>
-        <h2 className="text-xl font-bold mb-3">Selling most today</h2>
-        {r.topItems.length === 0 ? <p className="text-sm text-[#75697a]">Nothing sold yet.</p> : (
-          <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {r.topItems.slice(0, 5).map((d) => (
-              <li key={d.name} className="bg-[#f4eef5] rounded-[26px] p-4 flex flex-col items-center text-center">
-                <DishPhoto src={menu?.items.find((m) => m.name === d.name)?.image ?? undefined} alt={d.name} rounded="rounded-full" className="w-24 h-24 overflow-hidden border-4 border-white [&_span]:hidden" />
-                <span className="mt-2 text-sm font-bold">{d.name}</span>
-                <span className="text-xs text-[#75697a] tabular-nums">{d.qty} sold · {paise(d.salesPaise)}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className={card}>
           <h2 className="font-display text-xl font-semibold">Where orders come from</h2>
           {r.byChannel.length === 0 ? <p className="text-sm text-[#75697a] mt-3">No orders yet today.</p> : (
@@ -155,6 +139,16 @@ const TodayPanel: React.FC<{ slug: string }> = ({ slug }) => {
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+        <div className={card}>
+          <h2 className="font-display text-xl font-semibold">Top dishes</h2>
+          {r.topItems.length === 0 ? <p className="text-sm text-[#75697a] mt-3">Nothing sold yet.</p> : (
+            <ol className="mt-3 space-y-2 text-sm">
+              {r.topItems.slice(0, 5).map((d, i) => (
+                <li key={d.name} className="flex justify-between"><span>{i + 1}. {d.name}</span><span className="font-mono-nums">{d.qty} sold · {paise(d.salesPaise)}</span></li>
+              ))}
+            </ol>
           )}
         </div>
         <div className={card}>
