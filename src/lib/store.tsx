@@ -668,10 +668,13 @@ export interface RestaurantContextValue {
   setPlatformOrderStatus: (orderId: string, status: OrderStatus) => void;
   toggleSoldOut: (menuItemId: string) => void;
   addMenuItem: (item: Omit<MenuItem, 'id'>) => void;
-  addRequest: (tableNumber: number, label: string) => void;
+  /** Live mode resolves to whether the server took it. */
+  addRequest: (tableNumber: number, label: string) => void | Promise<boolean>;
+  payChoice?: string | null;
+  setPayChoice?: (label: string | null) => void;
   resolveRequest: (requestId: string, nextStatus: 'assigned' | 'resolved') => void;
   sendMessage: (tableNumber: number, sender: 'guest' | 'staff', text: string) => void;
-  requestBill: (tableNumber: number) => void;
+  requestBill: (tableNumber: number) => void | Promise<boolean>;
   approveBill: (tableNumber: number) => void;
   setSplitCount: (tableNumber: number, count: number) => void;
   payShare: (tableNumber: number, shareIndex: number) => void;

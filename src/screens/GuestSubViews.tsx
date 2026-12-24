@@ -1,4 +1,5 @@
 import { LivePayPanel } from './LivePay';
+import { BillPrinter, PAY_CHOICES } from '../components/BillPrinter';
 import React, { useState, useMemo } from 'react';
 import {
   Minus,
@@ -528,8 +529,14 @@ export const BillView: React.FC = () => {
     setGuestTab,
     live,
     liveBillFor,
+    addRequest,
+    payChoice,
+    setPayChoice,
   } = useRestaurant();
 
+  const [demoChoice, setDemoChoice] = useState<string | null>(null);
+  const [showAgain, setShowAgain] = useState(false);
+  const [sending, setSending] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'cash'>('upi');
   const tableState = tables.find((t) => t.number === activeTable) ?? tables[0];
   const bill = tableBill(activeTable);
@@ -539,13 +546,35 @@ export const BillView: React.FC = () => {
   const upiPayAmount = tableState.splitCount > 1 ? shareAmount : bill.total;
   const upiUri = `upi://pay?pa=thegrandhotel@upi&pn=ZAQSA%20The%20Grand%20Hotel&am=${upiPayAmount}&cu=INR&tn=Table%20${activeTable}`;
 
-  const handlePayFull = () => {
+  const chosen = live ? payChoice ?? null : demoChoice;
+  const torn = chosen !== null && !showAgain;
+  const due = !liveBill ? bill.total : liveBill.splitCount > 1 ? Math.max(...liveBill.shares) : liveBill.total;
+  const paid = tableState.billStatus === 'paid';
+
+  const finishDemoPayment = () => {
     markTablePaid(activeTable);
     setGuestTab('thanks');
   };
 
+  const handlePayFull = () => {
+    if (tableState.billStatus === 'paid') setGuestTab('thanks');
+    else setDemoChoice(paymentMethod.toUpperCase());
+  };
+
+  // A guest's choice only tells the staff how they will pay; the cashier still records the money.
+  // The bill only drops once the server has both messages.
+  const chooseLive = async (label: string) => {
+    setSending(true);
+    const billed = tableState.billStatus !== 'open' || (await requestBill(activeTable)) !== false;
+    if (billed && (await addRequest(activeTable, `Pay by ${label}`)) !== false) {
+      setShowAgain(false);
+      setPayChoice?.(label);
+    }
+    setSending(false);
+  };
+
   return (
-    <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-10">
+    <div className="bg-[#faf7fb] text-[#231a26] overflow-hidden min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-10">
       <div className="max-w-[900px] mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -591,7 +620,23 @@ export const BillView: React.FC = () => {
         ) : (
           <div className="mt-8 grid grid-cols-1 md:grid-cols-5 gap-8 items-start">
             {/* Itemized Receipt */}
-            <div className="md:col-span-3 bg-white border border-[#4b1d52]/12 rounded-2xl p-6 shadow-sm">
+            <div className="md:col-span-3">
+            <BillPrinter
+              torn={torn}
+              onDropped={live ? undefined : finishDemoPayment}
+              tray={
+                <div className="rounded-2xl border-2 border-dashed border-[#4b1d52]/25 bg-white p-6 text-center">
+                  <p className="font-display text-xl" role="status">
+                    {paid ? 'Paid. Thank you!' : `${chosen} chosen · ${fmt(due)}${liveBill && liveBill.splitCount > 1 ? ' each' : ''}`}
+                  </p>
+                  {!paid && <p className="text-sm text-[#75697a] mt-1">Our waiter has been told. The cashier will confirm your payment.</p>}
+                  <button type="button" onClick={() => setShowAgain(true)} className="mt-4 text-sm font-semibold text-[#4b1d52] underline underline-offset-4 cursor-pointer">
+                    Show the bill again
+                  </button>
+                </div>
+              }
+            >
+            <div className="bg-white border-x border-t border-[#4b1d52]/12 p-6 pb-4">
               <h2 className="font-display text-xl font-semibold pb-3 border-b border-[#4b1d52]/10">
                 Itemized dishes
               </h2>
@@ -652,6 +697,37 @@ export const BillView: React.FC = () => {
                   <span className="font-mono-nums">{fmt(bill.total)}</span>
                 </div>
               </div>
+            </div>
+            </BillPrinter>
+
+            {liveBill && !paid && chosen !== null && showAgain && (
+              <p className="mt-4 text-sm text-center">
+                You chose {chosen}.{' '}
+                <button type="button" onClick={() => setPayChoice?.(null)} className="font-semibold text-[#4b1d52] underline underline-offset-4 cursor-pointer">
+                  Change
+                </button>
+              </p>
+            )}
+
+            {liveBill && !paid && chosen === null && (
+              <div className="mt-4">
+                <p className="text-sm font-semibold text-center">{sending ? 'Telling your waiter…' : 'How will you pay?'}</p>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {PAY_CHOICES.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      disabled={sending}
+                      onClick={() => void chooseLive(c.label)}
+                      className="disabled:opacity-60 py-3 rounded-xl flex flex-col items-center gap-1 text-sm font-semibold bg-[#4b1d52] text-[#f4eef5] hover:bg-[#f0a500] hover:text-[#4b1d52] active:scale-95 transition cursor-pointer"
+                    >
+                      {c.icon}
+                      <span>{c.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             </div>
 
             {/* Split & Checkout Panel */}
