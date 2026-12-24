@@ -2,11 +2,13 @@ import { v } from 'convex/values';
 import { internal } from '../runtime/api';
 import type { Id } from '../types';
 import { mutation, query } from '../runtime/server';
-import { slugProblem } from '../../src/lib/hosts';
+import { DEMO_SLUGS, slugProblem } from '../../src/lib/hosts';
 import { badInput, notFound } from './lib/errors';
-import { normalizeSlug } from './lib/pins';
+import { normalizeSlug, pinDigitsFor, pinProblem } from './lib/pins';
 import { NEW_RESTAURANT_SETTINGS, setupChecklist } from './lib/provision';
+import { hashSecret } from './lib/secrets';
 import { requireTeam } from './lib/team';
+import { DEMO_STAFF, loadDemoMenuAndTables } from './seed';
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -41,7 +43,9 @@ export const listRestaurants = query({
     return await Promise.all(
       rows.map(async (r) => {
         const list = await setupChecklist(ctx, r._id);
-        return { id: r._id, name: r.name, slug: r.slug, status: r.status, plan: r.plan, createdAt: r.createdAt, goLiveAt: r.goLiveAt, setupDone: list.filter((i) => i.done).length, setupTotal: list.length };
+        const log = await ctx.db.query('auditLog').withIndex('by_restaurant_created', (q) => q.eq('restaurantId', r._id)).order('desc').take(100);
+        const domains = log.find((x) => x.action === 'domains.added')?.detail;
+        return { domains, id: r._id, name: r.name, slug: r.slug, status: r.status, plan: r.plan, createdAt: r.createdAt, goLiveAt: r.goLiveAt, setupDone: list.filter((i) => i.done).length, setupTotal: list.length };
       })
     );
   },
@@ -78,6 +82,47 @@ export const createRestaurant = mutation({
     await ctx.scheduler.runAfter(0, internal.owners.invite, { slug, email: ownerEmail, name: ownerName });
     await ctx.scheduler.runAfter(0, internal.vercel.addRestaurantDomains, { restaurantId, slug });
     return { restaurantId, slug };
+  },
+});
+
+/** Adds the two addresses again, for when the first try failed or was skipped. */
+export const retryDomains = mutation({
+  args: { restaurantId: v.id('restaurants') },
+  handler: async (ctx, a) => {
+    await requireTeam(ctx);
+    const r = await ctx.db.get(a.restaurantId);
+    if (!r) throw notFound();
+    await ctx.scheduler.runAfter(0, internal.vercel.addRestaurantDomains, { restaurantId: r._id, slug: r.slug });
+  },
+});
+
+/** Demo restaurant only: fills menu and tables, sets the four staff PINs the team typed, and opens it. */
+export const loadDemo = mutation({
+  args: { restaurantId: v.id('restaurants'), pin: v.string(), waiterPin: v.string() },
+  handler: async (ctx, a) => {
+    const member = await requireTeam(ctx);
+    const r = await ctx.db.get(a.restaurantId);
+    if (!r) throw notFound();
+    if (!DEMO_SLUGS.has(r.slug)) throw badInput('Demo data can only go into a demo restaurant.');
+    if (r.status === 'suspended') throw badInput('Resume this restaurant first.');
+    const waiterDigits = pinDigitsFor('waiter', r.settings.waiterPinDigits);
+    const problem = pinProblem(a.pin, 6) ?? pinProblem(a.waiterPin, waiterDigits);
+    if (problem) throw badInput(problem);
+
+    await loadDemoMenuAndTables(ctx, r._id);
+    const now = Date.now();
+    for (const [staffId, name, role] of DEMO_STAFF) {
+      const row = await ctx.db.query('staff').withIndex('by_restaurant_staffId', (q) => q.eq('restaurantId', r._id).eq('staffId', staffId)).unique();
+      const staffDocId = row?._id ?? (await ctx.db.insert('staff', { restaurantId: r._id, staffId, name, role, active: true, createdAt: now }));
+      const userId = row?.userId ?? (await ctx.db.insert('users', { name }));
+      await ctx.db.patch(staffDocId, { userId, role, active: true });
+      const cred = await ctx.db.query('staffCredentials').withIndex('by_staff', (q) => q.eq('staffDocId', staffDocId)).unique();
+      const fields = { pinHash: await hashSecret(role === 'waiter' ? a.waiterPin : a.pin), failedTries: 0, lockedUntil: undefined, setupCodeHash: undefined, setupCodeExpires: undefined };
+      if (cred) await ctx.db.patch(cred._id, fields);
+      else await ctx.db.insert('staffCredentials', { staffDocId, ...fields });
+    }
+    await ctx.db.patch(r._id, { status: 'live', plan: 'demo', goLiveAt: r.goLiveAt ?? now, address: r.address || 'Sample address, not a real restaurant' });
+    await ctx.db.insert('auditLog', { restaurantId: r._id, action: 'demo.loaded', target: r.slug, detail: `team:${member.email}`, createdAt: now });
   },
 });
 

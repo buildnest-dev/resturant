@@ -5,11 +5,12 @@ import { useAction, useAuth, useAuthActions, useMutation, useQuery } from '../li
 import { api } from '../../server/runtime/api';
 import type { Id } from '../../server/types';
 import { friendlyError } from '../lib/live/config';
+import { DEMO_SLUGS } from '../lib/hosts';
 
 const field = 'w-full rounded-lg bg-[#f4eef5] border border-[#4b1d52]/15 px-4 py-3 text-[#231a26] placeholder:text-[#75697a] focus:outline-none focus:border-[#f0a500]';
 const primary = 'w-full rounded-lg bg-[#4b1d52] text-white font-semibold py-3 cursor-pointer disabled:opacity-50';
 const light = 'rounded-lg border border-[#4b1d52]/25 bg-[#f4eef5] px-3 py-2 text-sm text-[#4b1d52]';
-const btn = 'px-3 py-1.5 rounded-lg border border-[#4b1d52] text-xs font-semibold cursor-pointer hover:bg-[#4b1d52] hover:text-[#231a26] disabled:opacity-40';
+const btn = 'px-3 py-1.5 rounded-lg border border-[#4b1d52] text-xs font-semibold cursor-pointer hover:bg-[#4b1d52] hover:text-white disabled:opacity-40';
 const card = 'bg-[#f4eef5] border border-[#4b1d52]/12 rounded-2xl p-5';
 
 function Frame({ title, hint, children }: { title: string; hint?: string; children?: React.ReactNode }) {
@@ -167,12 +168,26 @@ function Leads({ onCreate }: { onCreate: (l: { id: Id<'leads'>; restaurantName: 
   );
 }
 
+function DemoData({ restaurantId, run }: { restaurantId: Id<'restaurants'>; run: (p: Promise<unknown>, ok: string) => Promise<void> }) {
+  const load = useMutation(api.platform.loadDemo);
+  const [pin, setPin] = useState('');
+  const [waiterPin, setWaiterPin] = useState('');
+  return (
+    <form className="w-full flex flex-wrap items-end gap-3 text-sm" onSubmit={(e) => { e.preventDefault(); void run(load({ restaurantId, pin, waiterPin }), 'Demo data loaded. Staff IDs: M01, C01, K01, W01.'); }}>
+      <label className="flex flex-col gap-1">PIN for M01, C01, K01 (6 digits)<input className={light} type="password" inputMode="numeric" autoComplete="new-password" required value={pin} onChange={(e) => setPin(e.target.value)} /></label>
+      <label className="flex flex-col gap-1">Waiter W01 PIN (4 digits)<input className={light} type="password" inputMode="numeric" autoComplete="new-password" required value={waiterPin} onChange={(e) => setWaiterPin(e.target.value)} /></label>
+      <button className={btn}>Load demo data</button>
+    </form>
+  );
+}
+
 function Restaurants({ prefill, clearPrefill }: { prefill: { id: Id<'leads'>; restaurantName: string } | null; clearPrefill: () => void }) {
   const list = useQuery(api.platform.listRestaurants);
   const create = useMutation(api.platform.createRestaurant);
   const goLive = useMutation(api.platform.goLive);
   const suspend = useMutation(api.platform.suspend);
   const resume = useMutation(api.platform.resume);
+  const retryDomains = useMutation(api.platform.retryDomains);
   const [f, setF] = useState({ name: prefill?.restaurantName ?? '', slug: '', ownerName: '', ownerEmail: '', gstin: '' });
   const [msg, setMsg] = useState<string | null>(null);
   const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }));
@@ -206,7 +221,9 @@ function Restaurants({ prefill, clearPrefill }: { prefill: { id: Id<'leads'>; re
               <div className="flex-1 min-w-[12rem]">
                 <p className="font-semibold">{r.name} <span className="font-normal text-[#75697a]">· {r.slug}</span></p>
                 <p className="text-sm text-[#75697a]">{r.status} · setup {r.setupDone} of {r.setupTotal}</p>
+                {r.domains && <p className="text-xs text-[#75697a] break-all">Addresses: {r.domains}</p>}
               </div>
+              <button className={btn} onClick={() => void run(retryDomains({ restaurantId: r.id }), `Adding the addresses for ${r.name}. Check again in a minute.`)}>Add addresses again</button>
               {r.status !== 'suspended' && r.status !== 'live' && (
                 <button className={btn} disabled={r.setupDone < r.setupTotal} onClick={() => void run(goLive({ restaurantId: r.id }), `${r.name} is live.`)}>Open to guests</button>
               )}
@@ -215,6 +232,7 @@ function Restaurants({ prefill, clearPrefill }: { prefill: { id: Id<'leads'>; re
               ) : (
                 <button className={btn} onClick={() => void run(resume({ restaurantId: r.id }), `${r.name} is back.`)}>Resume</button>
               )}
+              {DEMO_SLUGS.has(r.slug) && r.status !== 'suspended' && <DemoData restaurantId={r.id} run={run} />}
             </div>
           ))}
         </div>
