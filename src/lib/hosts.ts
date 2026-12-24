@@ -15,6 +15,9 @@ export const RESERVED_SLUGS = new Set([
   'support', 'help', 'billing', 'status', 'demo', 'test', 'dine', 'order', 'staff', 'kitchen',
 ]);
 
+/** Restaurants the team may fill with demo data and set staff PINs for. */
+export const DEMO_SLUGS = new Set(['demorestaurant', 'zaqsademo', 'demo-kitchen']);
+
 const SLUG_RE = /^[a-z][a-z0-9-]{2,29}$/;
 
 export function slugProblem(slug: string): string | null {

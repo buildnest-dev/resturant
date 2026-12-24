@@ -226,6 +226,26 @@ describe('creating and opening a restaurant', () => {
     expect(list[0]).toMatchObject({ slug: 'green-leaf', status: 'provisioned', setupDone: 0 });
   });
 
+  it('loads demo data and staff PINs into a demo restaurant only', async () => {
+    const t = makeT();
+    const team = as(t, await addTeam(t));
+    const pins = { pin: '482915', waiterPin: '4829' };
+    const real = await team.mutation(api.platform.createRestaurant, input);
+    expect(await failure(team.mutation(api.platform.loadDemo, { restaurantId: real.restaurantId, ...pins }))).toBe('BAD_INPUT');
+    const demo = await team.mutation(api.platform.createRestaurant, { ...input, slug: 'demorestaurant' });
+    expect(await failure(team.mutation(api.platform.loadDemo, { restaurantId: demo.restaurantId, pin: '123456', waiterPin: '4829' }))).toBe('BAD_INPUT');
+    await team.mutation(api.platform.loadDemo, { restaurantId: demo.restaurantId, ...pins });
+    await team.mutation(api.platform.loadDemo, { restaurantId: demo.restaurantId, ...pins }); // second run adds nothing
+    const count = await t.run(async (ctx) => ({
+      items: (await ctx.db.query('menuItems').collect()).length,
+      tables: (await ctx.db.query('tables').collect()).length,
+      staff: (await ctx.db.query('staff').collect()).filter((s) => s.restaurantId === demo.restaurantId).length,
+    }));
+    expect(count).toEqual({ items: 11, tables: 6, staff: 4 });
+    expect(await t.mutation(internal.staffAuth.verifyPin, { slug: 'demorestaurant', staffId: 'w01', pin: '4829' })).toMatchObject({ ok: true });
+    expect(await t.mutation(internal.staffAuth.verifyPin, { slug: 'demorestaurant', staffId: 'M01', pin: '482915' })).toMatchObject({ ok: true });
+  });
+
   it('refuses reserved, malformed and taken names and bad owner details', async () => {
     const t = makeT();
     const team = as(t, await addTeam(t));

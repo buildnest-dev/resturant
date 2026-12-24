@@ -33,6 +33,57 @@ function qrToken(): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
 
+/** The demo menu and tables. Does nothing for a restaurant that already has that part. */
+export async function loadDemoMenuAndTables(ctx: MutationCtx, restaurantId: Id<'restaurants'>) {
+  const now = Date.now();
+  const hasMenu = await ctx.db.query('menuItems').withIndex('by_restaurant', (q) => q.eq('restaurantId', restaurantId)).first();
+  if (!hasMenu) {
+  const categoryIds = new Map<string, Id<'menuCategories'>>();
+  for (const [i, name] of ['Drinks', 'Meals', 'Desserts'].entries()) {
+    categoryIds.set(name, await ctx.db.insert('menuCategories', { restaurantId, name, sort: i, active: true }));
+  }
+
+  for (const [i, m] of MENU.entries()) {
+    await ctx.db.insert('menuItems', {
+      restaurantId,
+      categoryId: categoryIds.get(m.cat)!,
+      name: m.name,
+      description: m.description,
+      pricePaise: m.rupees * 100,
+      veg: m.veg,
+      allergens: [...m.allergens],
+      imageUrl: `/src/assets/images/${m.image}`,
+      soldOut: 'soldOut' in m ? Boolean(m.soldOut) : false,
+      bestseller: 'bestseller' in m ? Boolean(m.bestseller) : false,
+      prepMinutes: m.prep,
+      active: true,
+      sort: i,
+      updatedAt: now,
+    });
+  }
+  }
+
+  const hasTables = await ctx.db.query('tables').withIndex('by_restaurant_number', (q) => q.eq('restaurantId', restaurantId)).first();
+  if (hasTables) return;
+  for (const [i, seats] of TABLE_SEATS.entries()) {
+    await ctx.db.insert('tables', {
+      restaurantId,
+      number: i + 1,
+      seats,
+      qrToken: qrToken(),
+      status: 'free',
+      active: true,
+    });
+  }
+}
+
+export const DEMO_STAFF = [
+  ['M01', 'Demo Manager', 'manager'],
+  ['C01', 'Demo Cashier', 'cashier'],
+  ['K01', 'Demo Chef', 'kitchen'],
+  ['W01', 'Demo Waiter', 'waiter'],
+] as const;
+
 /** Gives staff rows without a login a user and a fresh 24-hour setup code. Returned once, only hashes are stored. */
 async function issueSetupCodes(ctx: MutationCtx, restaurantId: Id<'restaurants'>) {
   const codes: Record<string, string> = {};
@@ -97,48 +148,10 @@ export const demoKitchen = internalMutation({
       createdAt: now,
     });
 
-    const categoryIds = new Map<string, Id<'menuCategories'>>();
-    for (const [i, name] of ['Drinks', 'Meals', 'Desserts'].entries()) {
-      categoryIds.set(name, await ctx.db.insert('menuCategories', { restaurantId, name, sort: i, active: true }));
-    }
-
-    for (const [i, m] of MENU.entries()) {
-      await ctx.db.insert('menuItems', {
-        restaurantId,
-        categoryId: categoryIds.get(m.cat)!,
-        name: m.name,
-        description: m.description,
-        pricePaise: m.rupees * 100,
-        veg: m.veg,
-        allergens: [...m.allergens],
-        imageUrl: `/src/assets/images/${m.image}`,
-        soldOut: 'soldOut' in m ? Boolean(m.soldOut) : false,
-        bestseller: 'bestseller' in m ? Boolean(m.bestseller) : false,
-        prepMinutes: m.prep,
-        active: true,
-        sort: i,
-        updatedAt: now,
-      });
-    }
-
-    for (const [i, seats] of TABLE_SEATS.entries()) {
-      await ctx.db.insert('tables', {
-        restaurantId,
-        number: i + 1,
-        seats,
-        qrToken: qrToken(),
-        status: 'free',
-        active: true,
-      });
-    }
+    await loadDemoMenuAndTables(ctx, restaurantId);
 
     // Staff rows; each gets a one-time setup code so a PIN can be chosen (plan section 5).
-    for (const [staffId, name, role] of [
-      ['M01', 'Demo Manager', 'manager'],
-      ['C01', 'Demo Cashier', 'cashier'],
-      ['K01', 'Demo Chef', 'kitchen'],
-      ['W01', 'Demo Waiter', 'waiter'],
-    ] as const) {
+    for (const [staffId, name, role] of DEMO_STAFF) {
       await ctx.db.insert('staff', { restaurantId, staffId, name, role, active: true, createdAt: now });
     }
 
