@@ -7,7 +7,7 @@ import type { Id } from '../../server/types';
 import { guestQrUrl, friendlyError } from '../lib/live/config';
 import { fmt } from '../lib/store';
 
-type Tab = 'today' | 'menu' | 'tables' | 'team' | 'settings';
+type Tab = 'owner' | 'today' | 'menu' | 'tables' | 'team' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'menu', label: 'Menu' },
@@ -29,16 +29,19 @@ function useNotice() {
 }
 
 export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
-  const [tab, setTab] = useState<Tab>('today');
+  const isOwner = useQuery(api.staff.me)?.role === 'owner';
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab = picked ?? (isOwner ? 'owner' : 'today');
+  const tabs = isOwner ? [{ id: 'owner' as const, label: 'Business' }, ...TABS] : TABS;
   return (
     <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
       <div className="max-w-[1240px] mx-auto space-y-6">
         <div>
-          <h1 className="font-display text-3xl font-semibold">Manager overview</h1>
+          <h1 className="font-display text-3xl font-semibold">{isOwner ? 'Owner overview' : 'Manager overview'}</h1>
           <p className="text-sm text-[#75697a]">Sales, menu, tables, team and settings for your restaurant.</p>
         </div>
         <div role="tablist" className="flex flex-wrap gap-2">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               role="tab"
@@ -51,6 +54,7 @@ export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
           ))}
         </div>
         <SetupBanner slug={slug} />
+        {tab === 'owner' && <OwnerPanel slug={slug} />}
         {tab === 'today' && <TodayPanel slug={slug} />}
         {tab === 'menu' && <MenuPanel slug={slug} />}
         {tab === 'tables' && <TablesPanel slug={slug} />}
@@ -86,6 +90,75 @@ const SetupBanner: React.FC<{ slug: string }> = ({ slug }) => {
         <button className={btnPrimary} disabled={!ready} onClick={() => goLive({ hostSlug: slug }).then(() => n.say('Your restaurant is open to guests.')).catch(n.fail)}>Open for guests</button>
         {n.text && <span role="status" className="text-sm">{n.text}</span>}
       </div>
+    </div>
+  );
+};
+
+/* ---------------- Business (owner only) ---------------- */
+const METHOD: Record<string, string> = { cash: 'Cash', upi: 'UPI', card: 'Card', other: 'Other' };
+
+const OwnerPanel: React.FC<{ slug: string }> = ({ slug }) => {
+  const [days, setDays] = useState<7 | 30>(7);
+  const r = useQuery(api.reports.owner, { hostSlug: slug, days });
+  const max = Math.max(1, ...(r?.byDay.map((d) => d.salesPaise) ?? []));
+  const collected = Math.max(1, r?.methods.reduce((s, m) => s + m.paise, 0) ?? 0);
+  return (
+    <div className="space-y-6">
+      <div className="flex gap-2" role="group" aria-label="Period">
+        {([7, 30] as const).map((n) => (
+          <button key={n} aria-pressed={days === n} onClick={() => setDays(n)} className={`${btn} ${days === n ? 'bg-[#4b1d52] text-[#f4eef5]' : ''}`}>Last {n} days</button>
+        ))}
+      </div>
+      {!r ? <p className="text-sm text-[#75697a]">Loading…</p> : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              ['Sales (paid bills)', paise(r.salesPaise)],
+              ['Bills paid', String(r.billsPaid)],
+              ['GST collected', paise(r.gstPaise)],
+              ['Discounts given', paise(r.discountPaise)],
+            ].map(([label, value]) => (
+              <div key={label} className={card}>
+                <p className="text-xs text-[#75697a]">{label}</p>
+                <p className="font-mono-nums text-2xl font-bold mt-1">{value}</p>
+              </div>
+            ))}
+          </div>
+          <div className={card}>
+            <h2 className="font-display text-xl font-semibold">Sales by day</h2>
+            <div className="mt-3 flex items-end gap-1 h-32" role="img" aria-label={`Sales for each of the last ${days} days`}>
+              {r.byDay.map((d) => (
+                <div key={d.date} title={`${d.date} · ${paise(d.salesPaise)} · ${d.bills} bills`} className="flex-1 bg-[#4b1d52] rounded-t" style={{ height: `${Math.max(3, Math.round((d.salesPaise / max) * 100))}%`, opacity: d.salesPaise ? 1 : 0.2 }} />
+              ))}
+            </div>
+            <div className="flex justify-between text-xs text-[#75697a] mt-1"><span>{r.byDay[0]?.date}</span><span>Today</span></div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className={card}>
+              <h2 className="font-display text-xl font-semibold">How guests paid</h2>
+              {r.methods.length === 0 ? <p className="text-sm text-[#75697a] mt-3">No payments in this period.</p> : (
+                <ul className="mt-3 space-y-3">
+                  {r.methods.map((m) => (
+                    <li key={m.method}>
+                      <div className="flex justify-between text-sm"><span>{METHOD[m.method]}</span><span className="font-mono-nums">{paise(m.paise)}</span></div>
+                      <div className="h-2 rounded bg-[#4b1d52]/10 mt-1"><div className="h-2 rounded bg-[#f0a500]" style={{ width: `${Math.round((m.paise / collected) * 100)}%` }} /></div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className={card}>
+              <h2 className="font-display text-xl font-semibold">Guest ratings</h2>
+              <p className="text-sm text-[#75697a] mt-1">{r.ratingCount ? `${r.ratingAvg} out of 5 from ${r.ratingCount}` : 'No ratings in this period.'}</p>
+              <ul className="mt-2 divide-y divide-[#4b1d52]/10 text-sm">
+                {r.recent.map((f, i) => (
+                  <li key={i} className="py-2"><span className="font-semibold">{f.rating} / 5</span> <span className="text-xs text-[#75697a]">{f.date}</span>{f.comment && <p>{f.comment}</p>}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

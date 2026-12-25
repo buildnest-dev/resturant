@@ -32,6 +32,48 @@ export const today = query({
   },
 });
 
+/** The owner's money view: the last `days` India-time days, including today. */
+export const owner = query({
+  args: { hostSlug: v.string(), days: v.number() },
+  handler: async (ctx, a) => {
+    const { restaurantId } = await requireStaff(ctx, ['owner'], a.hostSlug);
+    if (a.days !== 7 && a.days !== 30) throw badInput('Pick 7 or 30 days.');
+    const start = istDayStartOf(Date.now()) - (a.days - 1) * DAY_MS;
+    const bills = (
+      await ctx.db.query('bills').withIndex('by_restaurant_paid', (q) => q.eq('restaurantId', restaurantId).gte('paidAt', start)).collect()
+    ).filter((b) => b.status === 'paid');
+    const byDay = Array.from({ length: a.days }, (_, i) => ({ date: istDateOf(start + i * DAY_MS), salesPaise: 0, bills: 0 }));
+    for (const b of bills) {
+      const day = byDay[Math.floor((b.paidAt! - start) / DAY_MS)];
+      if (!day) continue;
+      day.salesPaise += b.totalPaise;
+      day.bills += 1;
+    }
+    // shortcut: reads every payment of the restaurant; add a by-date index when a restaurant passes a few thousand payments.
+    const payments = (
+      await ctx.db.query('payments').withIndex('by_restaurant_bill', (q) => q.eq('restaurantId', restaurantId)).collect()
+    ).filter((p) => p.createdAt >= start);
+    const methods = (['cash', 'upi', 'card', 'other'] as const)
+      .map((method) => ({ method, paise: payments.filter((p) => p.method === method).reduce((s, p) => s + p.amountPaise, 0) }))
+      .filter((m) => m.paise > 0);
+    const ratings = await ctx.db
+      .query('feedback')
+      .withIndex('by_restaurant_created', (q) => q.eq('restaurantId', restaurantId).gte('createdAt', start))
+      .collect();
+    return {
+      salesPaise: byDay.reduce((s, d) => s + d.salesPaise, 0),
+      gstPaise: bills.reduce((s, b) => s + b.cgstPaise + b.sgstPaise, 0),
+      discountPaise: bills.reduce((s, b) => s + b.discountPaise, 0),
+      billsPaid: bills.length,
+      byDay,
+      methods,
+      ratingCount: ratings.length,
+      ratingAvg: ratings.length ? Math.round((ratings.reduce((s, f) => s + f.rating, 0) / ratings.length) * 10) / 10 : 0,
+      recent: ratings.sort((x, y) => y.createdAt - x.createdAt).slice(0, 8).map((f) => ({ date: istDateOf(f.createdAt), rating: f.rating, comment: f.comment ?? '' })),
+    };
+  },
+});
+
 /** Stored nightly rows for a date range ("YYYY-MM-DD", at most 92 days). */
 export const range = query({
   args: { hostSlug: v.string(), from: v.string(), to: v.string() },

@@ -280,6 +280,20 @@ describe('reports', () => {
     expect((await m2.query(api.reports.today, { hostSlug: 'beta' })).salesPaise).toBe(0);
   });
 
+  it('the owner view is for the owner alone and adds up sales, methods and ratings', async () => {
+    const { t, m, a } = await dayWithSale();
+    expect(await failure(m.query(api.reports.owner, { hostSlug: 'alpha', days: 7 }))).toBe('FORBIDDEN');
+    const o = as(t, await addStaff(t, a.restaurantId, 'O01', 'owner'));
+    const r = await o.query(api.reports.owner, { hostSlug: 'alpha', days: 7 });
+    expect(r).toMatchObject({ salesPaise: 15800, billsPaid: 1, gstPaise: 750, ratingCount: 0, methods: [{ method: 'upi', paise: 15800 }] });
+    expect(r.byDay).toHaveLength(7);
+    expect(r.byDay[6]).toMatchObject({ salesPaise: 15800, bills: 1 });
+    expect(await failure(o.query(api.reports.owner, { hostSlug: 'alpha', days: 400 }))).toBe('BAD_INPUT');
+    const b = await setup(t, 'beta');
+    expect(await failure(o.query(api.reports.owner, { hostSlug: 'beta', days: 7 }))).toBe('NOT_SIGNED_IN'); // refused at another restaurant
+    void b;
+  });
+
   it('the nightly job writes yesterday once, even if it runs twice, and skips restaurants that are not live', async () => {
     const { t, m, a } = await dayWithSale();
     const dead = await setup(t, 'gamma');
