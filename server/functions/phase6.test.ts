@@ -285,6 +285,11 @@ describe('creating and opening a restaurant', () => {
     await addStaff(t, restaurantId, 'M01', 'manager');
     await t.run(async (ctx) => ctx.db.patch(restaurantId, { address: '1 MG Road', gstin: '29ABCDE1234F1Z5', upiId: 'leaf@okbank' }));
     const o = as(t, owner);
+    // the default GST counts only once the owner has saved the tax settings
+    await o.mutation(api.restaurants.updateSettings, {
+      hostSlug: 'green-leaf', gstPercent: 5, pricesIncludeGst: false, serviceChargePercent: 0, roundOff: true, discountLimitPercent: 10,
+      requireSeatedBeforeGuestOrder: false, autoAcceptSec: null, autoStartSec: null, autoApproveBillSec: null, autoCloseTableSec: null, lateAfterPrepFactor: 1.5, alerts: true,
+    });
     const check = await o.query(api.restaurants.checklist, { hostSlug: 'green-leaf' });
     expect(check.items.filter((i) => !i.done).map((i) => i.key)).toEqual([]);
     await o.mutation(api.restaurants.goLive, { hostSlug: 'green-leaf' });
@@ -311,6 +316,8 @@ describe('suspend and resume', () => {
     const team = as(t, await addTeam(t));
     expect((await mgr.query(api.menu.manage, { hostSlug: 'alpha' })).items.length).toBeGreaterThan(0);
     await team.mutation(api.platform.suspend, { restaurantId: a.restaurantId, reason: 'unpaid' });
+    expect(await t.run(async (ctx) => (await ctx.db.query('authSessions').collect()).length)).toBe(1); // only the team member's
+    expect((await t.query(api.restaurants.publicInfo, { slug: 'alpha' }))?.suspended).toBe(true);
     expect(await failure(mgr.query(api.menu.manage, { hostSlug: 'alpha' }))).toBe('NOT_SIGNED_IN');
     expect(await failure(t.mutation(api.visits.open, { hostSlug: 'alpha', qrToken: a.qr }))).toBeTruthy();
     await team.mutation(api.platform.resume, { restaurantId: a.restaurantId });

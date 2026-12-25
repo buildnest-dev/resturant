@@ -48,6 +48,12 @@ export async function requireStaff(ctx: Ctx, roles: readonly StaffRole[], hostSl
   return { staff, restaurant, restaurantId: restaurant._id };
 }
 
+export async function signOutEverywhere(ctx: MutationCtx, userId?: Id<'users'>) {
+  if (!userId) return;
+  const sessions = await ctx.db.query('authSessions').withIndex('userId', (q) => q.eq('userId', userId)).collect();
+  for (const s of sessions) await ctx.db.delete(s._id);
+}
+
 /** A paired kitchen screen stays signed in this long (plan section 5). */
 export const DEVICE_SESSION_MS = 30 * 24 * HOUR;
 

@@ -25,6 +25,7 @@ export const TABLES = {
   teamInvites: { indexes: { by_email: ['email'] } },
   teamApprovals: { indexes: { by_session: ['sessionId'] } },
   leads: { indexes: { by_stage: ['stage'] } },
+  outbox: { indexes: { by_createdAt: ['createdAt'] } },
 
   // People
   staff: {
@@ -48,6 +49,9 @@ export const TABLES = {
   menuCategories: { indexes: { by_restaurant: ['restaurantId', 'sort'] } },
   menuItems: { indexes: { by_restaurant: ['restaurantId', 'sort'], by_restaurant_category: ['restaurantId', 'categoryId'] } },
   menuOptions: { indexes: { by_restaurant_item: ['restaurantId', 'itemId'] } },
+
+  // Kitchen stock
+  stock: { indexes: { by_restaurant: ['restaurantId'] } },
 
   // Orders and service
   orders: {

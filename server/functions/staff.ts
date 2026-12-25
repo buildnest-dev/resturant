@@ -6,7 +6,7 @@ import { writeAudit } from './lib/audit';
 import { badInput, forbidden, notFound } from './lib/errors';
 import { ROLE_LETTER } from './lib/pins';
 import { hashCode, randomCode } from './lib/secrets';
-import { findDevice, requireStaff } from './lib/tenant';
+import { findDevice, requireStaff, signOutEverywhere } from './lib/tenant';
 
 const DAY = 86_400_000;
 const roleV = v.union(v.literal('manager'), v.literal('cashier'), v.literal('kitchen'), v.literal('waiter'));
@@ -185,11 +185,3 @@ export const deactivate = mutation({
   },
 });
 
-async function signOutEverywhere(ctx: Parameters<typeof requireStaff>[0] & { db: any }, userId?: Id<'users'>) {
-  if (!userId) return;
-  const sessions = await ctx.db
-    .query('authSessions')
-    .withIndex('userId', (q: any) => q.eq('userId', userId))
-    .collect();
-  for (const s of sessions) await ctx.db.delete(s._id);
-}

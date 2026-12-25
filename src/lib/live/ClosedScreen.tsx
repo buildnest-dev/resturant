@@ -2,12 +2,14 @@
 
 import React, { useState } from 'react';
 import { Star } from 'lucide-react';
+import { saveBill, type Receipt } from '../saveBill';
 
 /** Shown on a guest's phone after the cashier has closed the table. Nothing of the visit is shown. */
 export function ClosedScreen({
-  restaurantName, feedbackGiven, onSubmit, onNewVisit,
+  restaurantName, feedbackGiven, receipt, onSubmit, onNewVisit,
 }: {
   restaurantName: string;
+  receipt?: Receipt;
   feedbackGiven: boolean;
   onSubmit: (rating: number, comment: string) => void;
   onNewVisit: () => void;
@@ -21,6 +23,11 @@ export function ClosedScreen({
       <div className="w-full max-w-md bg-white border border-[#4b1d52]/12 rounded-2xl p-8 text-center shadow-sm">
         <h1 className="font-display text-3xl font-semibold">Thank you for dining</h1>
         <p className="text-sm text-[#75697a] mt-2">{restaurantName} hopes to see you again.</p>
+        {receipt && (
+          <button type="button" onClick={() => saveBill(receipt)} className="mt-4 w-full py-2.5 rounded-lg border border-[#4b1d52] text-sm font-semibold cursor-pointer">
+            Save bill to phone
+          </button>
+        )}
         {done ? (
           <p className="mt-6 text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg py-2.5 px-4">
             Feedback received. Thank you!

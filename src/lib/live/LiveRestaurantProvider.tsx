@@ -350,7 +350,7 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
     addToCart, updateCartQty, updateCartItemNote, clearCart, placeOrder, setOrderStatus, setPlatformOrderStatus: setOrderStatus,
     toggleSoldOut, addMenuItem: later, addRequest, payChoice, setPayChoice, resolveRequest, sendMessage,
     requestBill, approveBill, setSplitCount, payShare: noop, markTablePaid: noop, closeAndResetTable: closeTable,
-    live: true, liveSlug: slug, kitchenScreen: device, liveBillFor: (n: number) => bills.get(n)?.live ?? null, recordPayment, applyDiscount, submitLiveFeedback,
+    live: true, liveSlug: slug, receipt: openView?.receipt, kitchenScreen: device, liveBillFor: (n: number) => bills.get(n)?.live ?? null, recordPayment, applyDiscount, submitLiveFeedback,
     rotateQrToken: later,
     allocateBestTable: () => ({ ok: false, reason: 'Ask a waiter to seat you.' }),
     seatTable, joinSeatedTable: noop,
@@ -370,7 +370,7 @@ export function LiveRestaurantProvider({ mode, children }: { mode: Mode; childre
   // Screens assume the table list and menu exist, so wait until both have arrived.
   const ready = isGuest ? guestView !== undefined && guestMenu !== undefined : device ? guestMenu !== undefined : floor !== undefined && staffMenu !== undefined;
   if (isGuest && guestView?.closed) {
-    return <ClosedScreen restaurantName={guestView.restaurantName} feedbackGiven={guestView.feedbackGiven} onSubmit={(r, c) => feedbackM({ hostSlug: slug, visitToken: mode.visitToken, rating: r, comment: c }).catch(fail)} onNewVisit={mode.onNewVisit} />;
+    return <ClosedScreen restaurantName={guestView.restaurantName} feedbackGiven={guestView.feedbackGiven} receipt={guestView.receipt} onSubmit={(r, c) => feedbackM({ hostSlug: slug, visitToken: mode.visitToken, rating: r, comment: c }).catch(fail)} onNewVisit={mode.onNewVisit} />;
   }
   if (!ready) {
     return (

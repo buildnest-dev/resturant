@@ -44,6 +44,15 @@ export const open = mutation({
   },
 });
 
+/** What the guest's saved copy of the bill needs: the restaurant's printed details and the money. */
+function receiptOf(r: Doc<'restaurants'>, tableNumber: number, b: Awaited<ReturnType<typeof presentBill>> | Awaited<ReturnType<typeof previewBill>>, paidAt?: number) {
+  return {
+    name: r.legalName || r.name, address: r.address, gstin: r.gstin, tableNumber, invoiceNo: b.invoiceNo, paidAt, lines: b.lines,
+    subtotalPaise: b.subtotalPaise, discountPaise: b.discountPaise, serviceChargePaise: b.serviceChargePaise, cgstPaise: b.cgstPaise,
+    sgstPaise: b.sgstPaise, roundOffPaise: b.roundOffPaise, totalPaise: b.totalPaise, splitCount: b.splitCount, sharesPaise: b.sharesPaise,
+  };
+}
+
 /** Everything this phone may see: its own table only. Live. */
 export const guestView = query({
   args: { hostSlug: v.string(), visitToken: v.string() },
@@ -52,7 +61,10 @@ export const guestView = query({
     // A paid table the cashier has closed: nothing of the visit is shown any more, only a thank-you.
     if (visit.closedAt !== undefined) {
       const feedbackGiven = (await ctx.db.query('feedback').withIndex('by_visit', (q) => q.eq('visitId', visitId)).first()) !== null;
-      return { closed: true as const, restaurantName: restaurant.name, feedbackGiven };
+      const paidBill = await findBill(ctx, restaurantId, visitId);
+      const table = await ctx.db.get(tableId);
+      const receipt = paidBill?.status === 'paid' ? receiptOf(restaurant, table?.number ?? 0, await presentBill(ctx, paidBill), paidBill.paidAt) : undefined;
+      return { closed: true as const, restaurantName: restaurant.name, feedbackGiven, receipt };
     }
     const table = (await ctx.db.get(tableId))!;
     const bill = await findBill(ctx, restaurantId, visitId);
@@ -94,6 +106,7 @@ export const guestView = query({
     return {
       closed: false as const,
       bill: billView,
+      receipt: receiptOf(restaurant, table.number, billView, bill?.paidAt),
       upiId: restaurant.upiId,
       upiPayeeName: restaurant.upiPayeeName ?? restaurant.name,
       restaurantName: restaurant.name,

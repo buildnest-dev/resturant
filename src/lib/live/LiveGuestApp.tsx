@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useMutation } from '../api/react';
+import { useMutation, useQuery } from '../api/react';
 import { api } from '../../../server/runtime/api';
 import { LiveRestaurantProvider } from './LiveRestaurantProvider';
 import { friendlyError } from './config';
@@ -37,6 +37,7 @@ class VisitBoundary extends React.Component<{ onExpired: () => void; children: R
 
 export function LiveGuestApp({ slug }: { slug: string }) {
   const open = useMutation(api.visits.open);
+  const info = useQuery(api.restaurants.publicInfo, { slug });
   const [visitToken, setVisitToken] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -65,6 +66,7 @@ export function LiveGuestApp({ slug }: { slug: string }) {
       .catch((e) => setProblem(friendlyError(e)));
   }, [slug, open, attempt]);
 
+  if (info?.suspended) return <Message title="Temporarily unavailable" body="This restaurant is not taking orders here right now. Please ask a waiter." />;
   if (problem) return <Message title="Cannot open this table" body={problem} />;
   if (!visitToken) return <Message title="Opening your table" body="Just a moment…" />;
 

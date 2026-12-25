@@ -5,12 +5,14 @@ import { QRCodeSVG } from 'qrcode.react';
 import { api } from '../../server/runtime/api';
 import type { Id } from '../../server/types';
 import { guestQrUrl, friendlyError } from '../lib/live/config';
+import { StockPanel } from './StockPanel';
 import { fmt } from '../lib/store';
 
-type Tab = 'owner' | 'today' | 'menu' | 'tables' | 'team' | 'settings';
+type Tab = 'owner' | 'today' | 'stock' | 'menu' | 'tables' | 'team' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'menu', label: 'Menu' },
+  { id: 'stock', label: 'Stock' },
   { id: 'tables', label: 'Tables and QR' },
   { id: 'team', label: 'Team' },
   { id: 'settings', label: 'Settings' },
@@ -36,11 +38,11 @@ export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
   return (
     <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)] px-4 sm:px-6 lg:px-10 py-8">
       <div className="max-w-[1240px] mx-auto space-y-6">
-        <div>
+        <div className="print:hidden">
           <h1 className="font-display text-3xl font-semibold">{isOwner ? 'Owner overview' : 'Manager overview'}</h1>
           <p className="text-sm text-[#75697a]">Sales, menu, tables, team and settings for your restaurant.</p>
         </div>
-        <div role="tablist" className="flex flex-wrap gap-2">
+        <div role="tablist" className="flex flex-wrap gap-2 print:hidden">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -53,10 +55,11 @@ export const LiveManagerScreen: React.FC<{ slug: string }> = ({ slug }) => {
             </button>
           ))}
         </div>
-        <SetupBanner slug={slug} />
+        <div className="print:hidden empty:hidden"><SetupBanner slug={slug} /></div>
         {tab === 'owner' && <OwnerPanel slug={slug} />}
         {tab === 'today' && <TodayPanel slug={slug} />}
         {tab === 'menu' && <MenuPanel slug={slug} />}
+        {tab === 'stock' && <StockPanel slug={slug} />}
         {tab === 'tables' && <TablesPanel slug={slug} />}
         {tab === 'team' && (
           <>

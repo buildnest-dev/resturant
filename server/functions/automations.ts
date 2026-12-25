@@ -5,6 +5,7 @@ import { internalMutation, type MutationCtx } from '../runtime/server';
 import { writeAudit } from './lib/audit';
 import { ensureBill } from './lib/bills';
 import { closeVisit } from './lib/closeTable';
+import { useStock } from './lib/stock';
 import { ConvexError } from 'convex/values';
 
 /**
@@ -55,6 +56,7 @@ export const autoStart = internalMutation({
     const r = await liveRestaurant(ctx, order.restaurantId);
     if (!r || r.settings.automations.autoStartSec === null) return;
     await ctx.db.patch(order._id, { status: 'preparing', statusTimes: { ...order.statusTimes, preparing: Date.now() } });
+    await useStock(ctx, order);
     await writeAudit(ctx, { restaurantId: r._id, action: 'order.preparing', target: `KOT ${order.kotNumber}`, detail: 'automatic' });
   },
 });

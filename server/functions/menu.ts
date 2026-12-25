@@ -4,6 +4,7 @@ import { mutation, query, type QueryCtx } from '../runtime/server';
 import { badInput, notFound } from './lib/errors';
 import { writeAudit } from './lib/audit';
 import { normalizeSlug } from './lib/pins';
+import { finishedStock, needsFinished } from './lib/stock';
 import { requireStaff } from './lib/tenant';
 
 async function present(ctx: QueryCtx, restaurant: Doc<'restaurants'>) {
@@ -16,6 +17,7 @@ async function present(ctx: QueryCtx, restaurant: Doc<'restaurants'>) {
     .withIndex('by_restaurant', (q) => q.eq('restaurantId', restaurant._id))
     .collect();
   const catName = new Map(categories.map((c) => [c._id, c.name]));
+  const finished = await finishedStock(ctx, restaurant._id);
   const out: { id: Id<'menuItems'>; name: string; category: string; pricePaise: number; description: string; veg: boolean; allergens: string[]; image: string | undefined; soldOut: boolean; bestseller: boolean; prepMinutes: number }[] = [];
   for (const i of items) {
     if (!i.active) continue;
@@ -28,7 +30,7 @@ async function present(ctx: QueryCtx, restaurant: Doc<'restaurants'>) {
       veg: i.veg,
       allergens: i.allergens,
       image: i.imageId ? ((await ctx.storage.getUrl(i.imageId)) ?? undefined) : i.imageUrl,
-      soldOut: i.soldOut,
+      soldOut: i.soldOut || needsFinished(i, finished),
       bestseller: i.bestseller,
       prepMinutes: i.prepMinutes,
     });

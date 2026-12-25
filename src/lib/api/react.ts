@@ -41,6 +41,7 @@ const PROVIDERS = {
   'staff-pin': 'auth:staffPin',
   password: 'auth:password',
   'team-setup': 'auth:teamSetup',
+  reset: 'auth:reset',
   'owner-setup': 'auth:ownerSetup',
   'kitchen-device': 'auth:kitchenDevice',
 } as const;

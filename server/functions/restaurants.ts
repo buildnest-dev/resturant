@@ -6,7 +6,7 @@ import { normalizeSlug } from './lib/pins';
 import { setupChecklist } from './lib/provision';
 import { requireStaff } from './lib/tenant';
 
-/** Public: name and open status only. */
+/** Public: name and open/suspended status only. */
 export const publicInfo = query({
   args: { slug: v.string() },
   handler: async (ctx, a) => {
@@ -15,7 +15,7 @@ export const publicInfo = query({
       .withIndex('by_slug', (q) => q.eq('slug', normalizeSlug(a.slug)))
       .unique();
     if (!r) return null;
-    return { name: r.name, open: r.status === 'live' };
+    return { name: r.name, open: r.status === 'live', suspended: r.status === 'suspended' };
   },
 });
 
@@ -70,6 +70,7 @@ export const updateSettings = mutation({
     await ctx.db.patch(restaurantId, {
       settings: {
         ...restaurant.settings,
+        gstConfirmed: true,
         gstPercent: a.gstPercent,
         pricesIncludeGst: a.pricesIncludeGst,
         serviceChargePercent: a.serviceChargePercent,

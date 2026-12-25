@@ -28,6 +28,7 @@ import {
   orderTotal,
   useRestaurant,
 } from '../lib/store';
+import { saveBill } from '../lib/saveBill';
 import { VegBadge } from '../components/VegBadge';
 import { DishPhoto } from '../components/DishPhoto';
 
@@ -518,6 +519,7 @@ export const ChatView: React.FC = () => {
 /* ---------------- BILL & THANKS VIEW ---------------- */
 export const BillView: React.FC = () => {
   const {
+    receipt,
     activeTable,
     tables,
     gstRate,
@@ -591,6 +593,11 @@ export const BillView: React.FC = () => {
                 : 'Itemized dine-in summary'}
             </p>
           </div>
+          {receipt && bill.items.length > 0 && (
+            <button type="button" onClick={() => saveBill(receipt)} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#4b1d52]/20 bg-white text-sm font-medium hover:bg-[#4b1d52] hover:text-[#f4eef5] transition-colors cursor-pointer">
+              Save bill to phone
+            </button>
+          )}
           {bill.items.length > 0 && tableState.billStatus === 'open' && (
             <button
               type="button"
