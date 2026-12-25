@@ -133,7 +133,7 @@ describe('bill: request, approve, pay, close', () => {
 
     const closed = await t.query(api.visits.guestView, { hostSlug: slug, visitToken });
     expect(closed).toMatchObject({ closed: true, feedbackGiven: false });
-    expect(Object.keys(closed).sort()).toEqual(['closed', 'feedbackGiven', 'restaurantName']); // nothing else leaks
+    expect(Object.keys(closed).sort()).toEqual(['closed', 'feedbackGiven', 'receipt', 'restaurantName']); // nothing else leaks
     expect(await failure(t.mutation(api.orders.placeGuest, { hostSlug: slug, visitToken, lines: [] }))).toBe('NOT_SIGNED_IN');
 
     await t.mutation(api.feedback.submit, { hostSlug: slug, visitToken, rating: 4, comment: 'Lovely' });

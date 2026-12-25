@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useAuth, useAuthActions, useMutation, useQuery } from '../api/react';
 import { api } from '../../../server/runtime/api';
 import { friendlyError } from './config';
+import { ForgotPassword, ResetPassword } from '../../screens/PasswordReset';
 import { LiveRestaurantProvider } from './LiveRestaurantProvider';
 import type { RoleView } from '../store';
 import { CashierScreen, ChefScreen, ManagerScreen, StaffScreen } from '../../screens/RoleScreens';
@@ -181,6 +182,7 @@ function OwnerSignIn({ slug }: { slug: string }) {
         {error && <p role="alert" className="text-sm text-[#ffb4a8] mb-4">{error}</p>}
         <button className={primary} disabled={busy || !email || !password}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="text-sm mt-5"><a className="text-[#f0a500] underline" href="/sign-in">Staff sign-in with Staff ID</a></p>
+        <p className="text-sm mt-2"><a className="text-[#f0a500] underline" href="/forgot-password">Forgot password?</a></p>
       </form>
     </Frame>
   );
@@ -271,7 +273,7 @@ function Shell({ slug }: { slug: string }) {
   return (
     <LiveRestaurantProvider mode={{ kind: 'staff', slug, role: screen.view, device: me.device }}>
       <div className="min-h-screen flex flex-col bg-[#4b1d52]">
-        <header className="bg-[#2f1134] text-[#f4eef5] border-b border-white/10 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+        <header className="print:hidden bg-[#2f1134] text-[#f4eef5] border-b border-white/10 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <span className="font-display text-[#f0a500] text-xl">ZAQSA</span>
             <div className="leading-tight">
@@ -295,6 +297,11 @@ function Shell({ slug }: { slug: string }) {
 export function LiveStaffApp({ slug }: { slug: string }) {
   const { isLoading, isAuthenticated } = useAuth();
   const path = typeof window === 'undefined' ? '/' : window.location.pathname;
+  const info = useQuery(api.restaurants.publicInfo, { slug });
+  const reset = { Frame, field: `${field} mt-1`, button: primary, link: 'text-[#f0a500] underline', back: '/owner-sign-in' };
+  if (info?.suspended) return <Frame title="Temporarily unavailable" hint="This restaurant's ZAQSA account is paused. Please contact ZAQSA." />;
+  if (path === '/forgot-password' && !isAuthenticated) return <ForgotPassword {...reset} />;
+  if (path === '/reset-password' && !isAuthenticated) return <ResetPassword {...reset} />;
   if (path === '/setup-pin') return <SetupPin slug={slug} />;
   if (isLoading) return <Frame title="Loading…" />;
   if (path === '/setup-owner' && !isAuthenticated) return <SetupOwner slug={slug} />;

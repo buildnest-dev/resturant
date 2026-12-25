@@ -32,6 +32,7 @@ export async function setupChecklist(ctx: Pick<QueryCtx, 'db'>, restaurantId: Id
   return [
     { key: 'owner', label: 'Owner has set a password', done: staff.some((s) => s.role === 'owner' && s.active && s.userId) },
     { key: 'profile', label: 'Address and GSTIN filled in', done: Boolean(r.address.trim() && r.gstin) },
+    { key: 'gst', label: 'GST percent checked and saved in Settings', done: Boolean(r.settings.gstConfirmed || r.goLiveAt) },
     { key: 'upi', label: 'UPI ID added', done: Boolean(r.upiId) },
     { key: 'menu', label: 'At least one dish on the menu', done: items.length > 0 },
     { key: 'tables', label: 'At least one table', done: tables.length > 0 },

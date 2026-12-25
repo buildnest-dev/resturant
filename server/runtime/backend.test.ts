@@ -96,6 +96,30 @@ describe('invites and password reset', () => {
     expect(await backend.run('staff:me', {}, { token: done.token })).toMatchObject({ role: 'owner', restaurantSlug: 'asha' });
   });
 
+  it('an owner gets a reset link for their own address, and every send is logged', async () => {
+    await seedRestaurant();
+    const invite = await backend.run('owners:invite', { slug: 'asha', email: 'o@example.com', name: 'Owner' }, {}, { internal: true });
+    await backend.run('auth:ownerSetup', { slug: 'asha', email: 'o@example.com', code: invite.setupCode, password: 'owner-pass-123' });
+    const sent: string[] = [];
+    vi.stubEnv('BREVO_API_KEY', 'k');
+    vi.stubEnv('BREVO_SENDER_EMAIL', 'from@example.com');
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      sent.push(JSON.parse(init.body).htmlContent);
+      return new Response('', { status: 500 });
+    });
+    try {
+      expect(await backend.run('auth:requestReset', { email: 'o@example.com' })).toEqual({ ok: true });
+      await backend.runDueJobs(); // the provider refuses: logged, not thrown
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+    expect(sent.some((html) => html.includes('https://asha.restaurant.zaqsa.com/reset-password?email=o%40example.com'))).toBe(true);
+    const log = await all('outbox');
+    expect(log.some((r: any) => r.subject === 'Reset your ZAQSA password' && r.status === 'failed')).toBe(true);
+    expect(JSON.stringify(log)).not.toContain('code=');
+  });
+
   it('reset answers the same for unknown e-mails; the right code changes the password once', async () => {
     const invite = await backend.run('platformAuth:inviteTeam', { email: 't@example.com', name: 'Tee' }, {}, { internal: true });
     const first = await backend.run('auth:teamSetup', { email: 't@example.com', code: invite.setupCode, password: 'team-pass-123' });

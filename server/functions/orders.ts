@@ -7,6 +7,7 @@ import { badInput, forbidden, notFound } from './lib/errors';
 import { limiter } from './lib/limits';
 import { ACTIVE_STATUSES, assertBillOpen, createOrder, ensureOpenVisit, itemsFor } from './lib/orders';
 import { istDayStartOf } from './lib/reports';
+import { useStock } from './lib/stock';
 import { requireGuest, requireKitchen, requireStaff } from './lib/tenant';
 
 const lineV = v.object({
@@ -227,6 +228,7 @@ export const setStatus = mutation({
       statusTimes: { ...order.statusTimes, [a.to]: Date.now() },
       declineReason: a.to === 'declined' ? (a.reason ?? '').trim().slice(0, 120) || undefined : undefined,
     });
+    if (a.to === 'preparing') await useStock(ctx, order);
     if (a.to === 'ready') await ctx.scheduler.runAfter(90_000, internal.automations.readyWaiting, { orderId: order._id });
     await writeAudit(ctx, { restaurantId, actorStaffId: staff?._id, action: `order.${a.to}`, target: `KOT ${order.kotNumber}`, detail: device?.label });
   },

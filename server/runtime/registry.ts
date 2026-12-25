@@ -9,6 +9,7 @@ import * as email from '../functions/email';
 import * as feedback from '../functions/feedback';
 import * as leads from '../functions/leads';
 import * as menu from '../functions/menu';
+import * as stock from '../functions/stock';
 import * as orders from '../functions/orders';
 import * as owners from '../functions/owners';
 import * as payments from '../functions/payments';
@@ -27,7 +28,7 @@ import type { Registered } from './server';
 
 const MODULES: Record<string, object> = {
   alerts, auth, automations, bills, chat, devices, email, feedback, leads, menu, orders, owners, payments, platform,
-  platformAuth, reports, requests, restaurants, seed, staff, staffAuth, tables, vercel, visits,
+  platformAuth, reports, requests, restaurants, seed, staff, staffAuth, stock, tables, vercel, visits,
 };
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);

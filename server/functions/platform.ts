@@ -8,6 +8,7 @@ import { normalizeSlug, pinDigitsFor, pinProblem } from './lib/pins';
 import { NEW_RESTAURANT_SETTINGS, setupChecklist } from './lib/provision';
 import { hashSecret } from './lib/secrets';
 import { requireTeam } from './lib/team';
+import { signOutEverywhere } from './lib/tenant';
 import { DEMO_STAFF, loadDemoMenuAndTables } from './seed';
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -152,6 +153,9 @@ export const suspend = mutation({
     const member = await requireTeam(ctx);
     const r = await loadRestaurant(ctx, a.restaurantId);
     await ctx.db.patch(r._id, { status: 'suspended' });
+    const staff = await ctx.db.query('staff').withIndex('by_restaurant_staffId', (q) => q.eq('restaurantId', r._id)).collect();
+    const screens = await ctx.db.query('devices').withIndex('by_restaurant', (q) => q.eq('restaurantId', r._id)).collect();
+    for (const p of [...staff, ...screens]) await signOutEverywhere(ctx, p.userId);
     await ctx.db.insert('auditLog', { restaurantId: r._id, action: 'restaurant.suspended', target: r.slug, detail: `team:${member.email} ${a.reason.slice(0, 200)}`, createdAt: Date.now() });
   },
 });

@@ -69,3 +69,16 @@ describe('slugProblem and guestUrl', () => {
     expect(guestUrl('spicehub', 'TOKEN')).toBe('https://spicehub.menu.zaqsa.com/t/TOKEN');
   });
 });
+
+describe('pages every address needs', () => {
+  it('keeps the sign-in, invite and reset pages reachable', () => {
+    for (const p of ['/', '/sign-in', '/owner-sign-in', '/setup-pin', '/setup-owner', '/forgot-password', '/reset-password', '/kitchen']) {
+      expect(pathAllowed(classifyHost('asha.restaurant.zaqsa.com'), p)).toBe(true);
+    }
+    for (const p of ['/', '/setup-team', '/forgot-password', '/reset-password']) {
+      expect(pathAllowed(classifyHost('team.restaurants.zaqsa.com'), p)).toBe(true);
+    }
+    expect(pathAllowed(classifyHost('asha.menu.zaqsa.com'), '/')).toBe(true);
+    expect(pathAllowed(classifyHost('asha.menu.zaqsa.com'), '/forgot-password')).toBe(false);
+  });
+});

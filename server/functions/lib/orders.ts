@@ -4,6 +4,7 @@ import type { Doc, Id } from '../../types';
 import type { MutationCtx, QueryCtx } from '../../runtime/server';
 import { badInput, notFound } from './errors';
 import { istDate } from './ist';
+import { finishedStock, needsFinished } from './stock';
 import { randomToken, sha256Hex } from './secrets';
 
 export const MAX_LINES = 30;
@@ -43,11 +44,12 @@ export async function priceLines(ctx: MutationCtx, restaurantId: Id<'restaurants
   if (!Array.isArray(lines) || lines.length < 1 || lines.length > MAX_LINES) throw badInput('An order needs 1 to 30 dishes.');
   const priced: Omit<Doc<'orderItems'>, '_id' | '_creationTime' | 'orderId'>[] = [];
   let subtotal = 0;
+  const finished = await finishedStock(ctx, restaurantId);
   for (const line of lines) {
     if (!Number.isInteger(line.qty) || line.qty < 1 || line.qty > MAX_QTY) throw badInput('Quantity must be 1 to 20.');
     const item = await ctx.db.get(line.menuItemId);
     if (!item || item.restaurantId !== restaurantId) throw notFound();
-    if (!item.active || item.soldOut) throw new ConvexError({ code: 'ITEM_UNAVAILABLE', message: `${item.name} is not available right now.` });
+    if (!item.active || item.soldOut || needsFinished(item, finished)) throw new ConvexError({ code: 'ITEM_UNAVAILABLE', message: `${item.name} is not available right now.` });
     const options = (line.options ?? []).slice(0, 5).map((o) => clean(o, 60)).filter(Boolean);
     subtotal += item.pricePaise * line.qty;
     priced.push({

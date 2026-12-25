@@ -51,9 +51,9 @@ export function classifyHost(rawHost: string, baseDomain = 'zaqsa.com'): HostKin
 
 const PATHS: Record<'public' | 'team' | 'staff' | 'guest', (path: string) => boolean> = {
   public: (p) => ['/', '/features', '/demo', '/get-started'].includes(p) || p.startsWith('/demo/'),
-  team: (p) => p === '/platform' || p.startsWith('/platform/'),
-  staff: (p) => ['/sign-in', '/setup-pin', '/setup-owner', '/staff', '/kitchen', '/cashier', '/manager', '/owner'].includes(p),
-  guest: (p) => /^\/t\/[A-Za-z0-9_-]{16,64}$/.test(p) || p === '/closed',
+  team: (p) => ['/', '/setup-team', '/forgot-password', '/reset-password', '/platform'].includes(p) || p.startsWith('/platform/'),
+  staff: (p) => ['/', '/owner-sign-in', '/forgot-password', '/reset-password', '/sign-in', '/setup-pin', '/setup-owner', '/staff', '/kitchen', '/cashier', '/manager', '/owner'].includes(p),
+  guest: (p) => p === '/' || /^\/t\/[A-Za-z0-9_-]{16,64}$/.test(p) || p === '/closed',
 };
 
 /** `other` (localhost, previews) is unrestricted so development stays easy. */

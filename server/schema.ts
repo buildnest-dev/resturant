@@ -59,6 +59,7 @@ export default defineSchema({
     upiPayeeName: v.optional(v.string()),
     settings: v.object({
       gstPercent: v.number(),
+      gstConfirmed: v.optional(v.boolean()), // set once someone saves the tax settings
       pricesIncludeGst: v.boolean(),
       serviceChargePercent: v.number(),
       roundOff: v.boolean(),
@@ -108,6 +109,15 @@ export default defineSchema({
     notes: v.string(),
     createdAt: v.number(),
   }).index('by_stage', ['stage']),
+
+  // Every e-mail is logged here before it is sent. No body: bodies carry one-time links.
+  outbox: defineTable({
+    to: v.string(),
+    subject: v.string(),
+    status: v.string(), // queued | sent | skipped | failed
+    error: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index('by_createdAt', ['createdAt']),
 
   // ---------- People ----------
   staff: defineTable({
@@ -211,9 +221,21 @@ export default defineSchema({
     active: v.boolean(),
     sort: v.number(),
     updatedAt: v.number(),
+    uses: v.optional(v.array(v.object({ stockId: v.id('stock'), qty: v.number() }))), // per plate
   })
     .index('by_restaurant', ['restaurantId', 'sort'])
     .index('by_restaurant_category', ['restaurantId', 'categoryId']),
+
+  stock: defineTable({
+    restaurantId: v.id('restaurants'),
+    name: v.string(),
+    unit: v.string(),
+    qty: v.optional(v.number()),
+    lowAt: v.optional(v.number()),
+    fullAt: v.optional(v.number()),
+    mark: v.optional(v.union(v.literal('low'), v.literal('finished'))),
+    updatedAt: v.number(),
+  }).index('by_restaurant', ['restaurantId']),
 
   menuOptions: defineTable({
     restaurantId: v.id('restaurants'),

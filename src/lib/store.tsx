@@ -625,6 +625,8 @@ export interface RestaurantContextValue {
   kitchenScreen?: boolean;
   /** The restaurant's address word on a live screen. */
   liveSlug?: string;
+  /** The guest's bill, for saving to their phone. */
+  receipt?: import('./saveBill').Receipt;
   liveBillFor?: (tableNumber: number) => LiveBill | null;
   recordPayment?: (tableNumber: number, method: PayMethod, share?: number, reference?: string) => Promise<string | null>;
   applyDiscount?: (tableNumber: number, discountRupees: number, overridePin?: string) => Promise<{ ok: boolean; reason?: string }>;

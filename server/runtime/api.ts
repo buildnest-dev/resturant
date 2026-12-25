@@ -14,6 +14,7 @@ import type * as email from '../functions/email';
 import type * as feedback from '../functions/feedback';
 import type * as leads from '../functions/leads';
 import type * as menu from '../functions/menu';
+import type * as stock from '../functions/stock';
 import type * as orders from '../functions/orders';
 import type * as owners from '../functions/owners';
 import type * as payments from '../functions/payments';
@@ -40,6 +41,7 @@ type All = ApiFromModules<{
   feedback: typeof feedback;
   leads: typeof leads;
   menu: typeof menu;
+  stock: typeof stock;
   orders: typeof orders;
   owners: typeof owners;
   payments: typeof payments;

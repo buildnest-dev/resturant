@@ -6,6 +6,7 @@ import { api } from '../../server/runtime/api';
 import type { Id } from '../../server/types';
 import { friendlyError } from '../lib/live/config';
 import { DEMO_SLUGS } from '../lib/hosts';
+import { ForgotPassword, ResetPassword } from './PasswordReset';
 
 const field = 'w-full rounded-lg bg-[#f4eef5] border border-[#4b1d52]/15 px-4 py-3 text-[#231a26] placeholder:text-[#75697a] focus:outline-none focus:border-[#f0a500]';
 const primary = 'w-full rounded-lg bg-[#4b1d52] text-white font-semibold py-3 cursor-pointer disabled:opacity-50';
@@ -53,6 +54,7 @@ function SignInForm() {
           <input className={`${field} mt-1`} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p role="alert" className="text-sm text-[#c8332b] mb-4">{error}</p>}
         <button className={primary} disabled={busy || !email || !password}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <p className="text-sm mt-5"><a className="text-[#4b1d52] underline" href="/forgot-password">Forgot password?</a></p>
       </form>
     </Frame>
   );
@@ -275,6 +277,9 @@ export function TeamApp() {
   const { signOut } = useAuthActions();
   const path = typeof window === 'undefined' ? '/' : window.location.pathname;
   if (isLoading) return <Frame title="Loading…" />;
+  const reset = { Frame, field: `${field} mt-1`, button: primary, link: 'text-[#4b1d52] underline', back: '/' };
+  if (!isAuthenticated && path === '/forgot-password') return <ForgotPassword {...reset} />;
+  if (!isAuthenticated && path === '/reset-password') return <ResetPassword {...reset} />;
   if (!isAuthenticated) return path === '/setup-team' ? <SetupTeam /> : <SignInForm />;
   if (me === undefined) return <Frame title="Loading…" />;
   if (me === null) {

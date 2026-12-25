@@ -1,6 +1,7 @@
 import { LiveCashierControls } from './LivePay';
 import { DeliveryEntry, PaidToday } from './LiveCashierExtras';
 import { LiveManagerScreen } from './LiveManager';
+import { StockPanel } from './StockPanel';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   AlertTriangle,
@@ -544,6 +545,27 @@ export const StaffScreen: React.FC = () => {
 
 /* ---------------- KITCHEN CHEF SCREEN (Simple Tickets + Sound Alert + Overdue Timer + Sold out toggles) ---------------- */
 export const ChefScreen: React.FC = () => {
+  const { live, liveSlug } = useRestaurant();
+  const [tab, setTab] = useState<'tickets' | 'stock'>('tickets');
+  if (!live || !liveSlug) return <KitchenTickets />;
+  return (
+    <div className="bg-[#faf7fb] text-[#231a26] min-h-[calc(100vh-64px)]">
+      <div role="tablist" className="max-w-[1240px] mx-auto flex gap-2 px-4 sm:px-6 lg:px-10 pt-4 print:hidden">
+        {(['tickets', 'stock'] as const).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer ${tab === t ? 'bg-[#4b1d52] text-[#f4eef5]' : 'bg-white border border-[#4b1d52]/15'}`}>
+            {t === 'tickets' ? 'Tickets' : 'Stock'}
+          </button>
+        ))}
+      </div>
+      <div className={tab === 'tickets' ? '' : 'hidden'}><KitchenTickets /></div>
+      {tab === 'stock' && (
+        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-10 py-6"><StockPanel slug={liveSlug} /></div>
+      )}
+    </div>
+  );
+};
+
+const KitchenTickets: React.FC = () => {
   const {
     orders,
     menu,
